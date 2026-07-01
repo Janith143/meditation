@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { FileText, Clock, CheckCircle, XCircle, Calendar } from "lucide-react";
 import { useAuthStore } from "@/store/auth";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 
 interface Application {
   id: string;
@@ -19,6 +20,7 @@ interface Enrollment {
 
 export default function StudentDashboard() {
   const { user } = useAuthStore();
+  const { t } = useLang();
   const router = useRouter();
   const [applications, setApplications] = useState<Application[]>([]);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
@@ -48,7 +50,7 @@ export default function StudentDashboard() {
     return (
       <div className="text-center py-20">
         <div className="w-8 h-8 border-2 border-saffron/30 border-t-saffron rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-sm text-warm-gray">Loading dashboard...</p>
+        <p className="text-sm text-warm-gray">{t("common.loading")}</p>
       </div>
     );
   }
@@ -65,14 +67,15 @@ export default function StudentDashboard() {
         className="bg-saffron/10 border border-saffron/20 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4"
       >
         <div>
-          <h2 className="font-serif text-xl font-bold text-foreground">Welcome back, {user?.name}!</h2>
-          <p className="text-sm text-warm-gray mt-1">Continue your path of practice.</p>
+          <h2 className="font-serif text-xl font-bold text-foreground">{t("sdash.welcome", { name: user?.name || "" })}</h2>
+          <p className="text-sm text-warm-gray mt-1">{t("sdash.welcomeSub")}</p>
         </div>
         <button
           onClick={() => router.push("/apply")}
+          title={t("tt.apply")}
           className="px-6 py-2.5 rounded-xl bg-saffron text-cream text-sm font-medium hover:bg-saffron-dark transition-all duration-300 whitespace-nowrap"
         >
-          Apply for a Course
+          {t("sdash.apply")}
         </button>
       </motion.div>
 
@@ -81,14 +84,14 @@ export default function StudentDashboard() {
         <div className="bg-white/70 backdrop-blur-sm rounded-xl border border-sand/50 p-5">
           <div className="flex items-center gap-2 mb-2 text-saffron">
             <CheckCircle size={18} />
-            <span className="font-medium">Completed Courses</span>
+            <span className="font-medium">{t("sdash.completed")}</span>
           </div>
           <p className="text-3xl font-bold text-foreground lining-nums">{completedCount}</p>
         </div>
         <div className="bg-white/70 backdrop-blur-sm rounded-xl border border-sand/50 p-5">
           <div className="flex items-center gap-2 mb-2 text-amber-600">
             <Clock size={18} />
-            <span className="font-medium">Active Applications</span>
+            <span className="font-medium">{t("sdash.active")}</span>
           </div>
           <p className="text-3xl font-bold text-foreground lining-nums">{pendingCount}</p>
         </div>
@@ -96,11 +99,11 @@ export default function StudentDashboard() {
 
       {/* Applications */}
       <div>
-        <h3 className="font-serif text-lg font-bold text-foreground mb-4">Your Applications</h3>
+        <h3 className="font-serif text-lg font-bold text-foreground mb-4">{t("sdash.yourApps")}</h3>
         {applications.length === 0 ? (
           <div className="text-center py-12 bg-white/50 rounded-2xl border border-sand/50">
             <FileText size={32} className="mx-auto text-sand mb-3" />
-            <p className="text-sm text-warm-gray">You haven&apos;t submitted any course applications yet.</p>
+            <p className="text-sm text-warm-gray">{t("sdash.noApps")}</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -113,15 +116,15 @@ export default function StudentDashboard() {
               >
                 <div className="flex justify-between items-start gap-4">
                   <div>
-                    <h4 className="font-semibold text-foreground">{app.courseType.replace("_", " ")}</h4>
-                    <p className="text-xs text-warm-gray mt-1">Applied: {new Date(app.createdAt).toLocaleDateString()}</p>
+                    <h4 className="font-semibold text-foreground">{t(`course.${app.courseType}`)}</h4>
+                    <p className="text-xs text-warm-gray mt-1">{t("sdash.applied", { date: new Date(app.createdAt).toLocaleDateString() })}</p>
                     {app.status === "APPROVED" && app.course && (
                       <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg flex items-start gap-2">
                         <CheckCircle size={16} className="text-green-600 mt-0.5" />
                         <div>
-                          <p className="text-sm font-medium text-green-800">Application Approved!</p>
+                          <p className="text-sm font-medium text-green-800">{t("sdash.approvedTitle")}</p>
                           <p className="text-xs text-green-700 mt-1">
-                            Your course starts on <span className="font-bold">{app.course.startDate}</span> at {app.course.centerName}.
+                            {t("sdash.approvedDetail", { date: app.course.startDate, center: app.course.centerName })}
                           </p>
                         </div>
                       </div>
@@ -134,7 +137,7 @@ export default function StudentDashboard() {
                       app.status === "DRAFT" ? "bg-gray-100 text-gray-700 border border-gray-300" :
                       "bg-amber-50 text-amber-700 border border-amber-200"
                     }`}>
-                      {app.status.replace("_", " ")}
+                      {t(`status.${app.status}`)}
                     </span>
                   </div>
                 </div>

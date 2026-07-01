@@ -6,6 +6,7 @@ import { Users, Shield, BookOpen, User as UserIcon, Plus, X, Save } from "lucide
 import Navbar from "@/components/Navbar";
 import ZenBackground from "@/components/ZenBackground";
 import { useAuthStore } from "@/store/auth";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 
 interface UserData {
   id: string;
@@ -25,6 +26,7 @@ const roleColors: Record<string, string> = {
 
 export default function AdminUsersPage() {
   const { user, checkAuth } = useAuthStore();
+  const { t } = useLang();
   const [users, setUsers] = useState<UserData[]>([]);
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState("ALL");
@@ -33,7 +35,7 @@ export default function AdminUsersPage() {
   const [newTeacherName, setNewTeacherName] = useState("");
   const [newTeacherId, setNewTeacherId] = useState("");
   const [newTeacherPhone, setNewTeacherPhone] = useState("");
-  const [newTeacherRole, setNewTeacherRole] = useState("NEW_TEACHER");
+  const [newTeacherRole, setNewTeacherRole] = useState("TEACHER");
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
@@ -78,7 +80,7 @@ export default function AdminUsersPage() {
         setNewTeacherPhone("");
         fetchUsers();
       } else {
-        alert("Failed to create teacher.");
+        alert(t("users.createFailed"));
       }
     } catch (err) {
       console.error(err);
@@ -99,23 +101,24 @@ export default function AdminUsersPage() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8">
             <div>
-              <h1 className="font-serif text-2xl font-bold text-foreground mb-2">User Management</h1>
-              <p className="text-sm text-warm-gray">Manage all registered users.</p>
+              <h1 className="font-serif text-2xl font-bold text-foreground mb-2">{t("users.title")}</h1>
+              <p className="text-sm text-warm-gray">{t("users.sub")}</p>
             </div>
             <button
               onClick={() => setShowTeacherModal(true)}
+              title={t("tt.addTeacher")}
               className="mt-4 sm:mt-0 flex items-center gap-2 px-5 py-2.5 rounded-full bg-saffron text-cream text-sm font-medium hover:bg-saffron-dark transition-all duration-300 shadow-lg shadow-saffron/20"
             >
               <Plus size={16} />
-              Add Teacher
+              {t("users.addTeacher")}
             </button>
           </div>
 
           <div className="grid grid-cols-3 gap-3 mb-6">
             {[
-              { label: "Admins", count: users.filter((u) => u.role === "ADMIN").length, icon: Shield, color: "text-purple-600" },
-              { label: "Teachers", count: users.filter((u) => u.role === "TEACHER").length, icon: BookOpen, color: "text-blue-600" },
-              { label: "Students", count: users.filter((u) => u.role === "STUDENT").length, icon: UserIcon, color: "text-saffron" },
+              { label: t("users.admins"), count: users.filter((u) => u.role === "ADMIN").length, icon: Shield, color: "text-purple-600" },
+              { label: t("users.teachers"), count: users.filter((u) => u.role === "TEACHER").length, icon: BookOpen, color: "text-blue-600" },
+              { label: t("users.students"), count: users.filter((u) => u.role === "STUDENT").length, icon: UserIcon, color: "text-saffron" },
             ].map((item) => {
               const Icon = item.icon;
               return (
@@ -141,7 +144,7 @@ export default function AdminUsersPage() {
                     : "bg-white/50 text-warm-gray border border-sand/50 hover:bg-saffron/10"
                 }`}
               >
-                {f === "ALL" ? "All" : f.charAt(0) + f.slice(1).toLowerCase() + "s"}
+                {f === "ALL" ? t("users.all") : f === "ADMIN" ? t("users.admins") : f === "TEACHER" ? t("users.teachers") : t("users.students")}
               </button>
             ))}
           </div>
@@ -169,21 +172,21 @@ export default function AdminUsersPage() {
                     <div>
                       <p className="text-sm font-semibold text-foreground">{u.name}</p>
                       <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-xs text-warm-gray">
-                        {u.idPassportNumber && <span>ID: {u.idPassportNumber}</span>}
-                        {u.phoneNumber && <span>Phone: {u.phoneNumber}</span>}
+                        {u.idPassportNumber && <span>{t("users.id", { id: u.idPassportNumber })}</span>}
+                        {u.phoneNumber && <span>{t("users.phone", { phone: u.phoneNumber })}</span>}
                       </div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3 flex-wrap">
                     <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium border ${roleColors[u.role] || ""}`}>
-                      {u.role}
+                      {t(`role.${u.role}`)}
                     </span>
                     <span className="text-xs text-warm-gray px-2 border-l border-sand">
-                      {u._count?.applications || 0} app{u._count?.applications !== 1 ? "s" : ""}
+                      {t("users.appCount", { count: u._count?.applications || 0 })}
                     </span>
                     <span className="text-xs text-warm-gray px-2 border-l border-sand hidden sm:inline-block">
-                      Joined {new Date(u.createdAt).toLocaleDateString()}
+                      {t("users.joined", { date: new Date(u.createdAt).toLocaleDateString() })}
                     </span>
                   </div>
                 </motion.div>
@@ -208,15 +211,15 @@ export default function AdminUsersPage() {
               className="bg-cream rounded-2xl border border-sand/50 shadow-2xl max-w-md w-full p-6"
             >
               <div className="flex items-center justify-between mb-6">
-                <h3 className="font-serif text-xl font-bold text-foreground">Add New Teacher</h3>
-                <button onClick={() => setShowTeacherModal(false)} className="text-warm-gray hover:text-foreground">
+                <h3 className="font-serif text-xl font-bold text-foreground">{t("users.addTitle")}</h3>
+                <button onClick={() => setShowTeacherModal(false)} title={t("common.close")} className="text-warm-gray hover:text-foreground">
                   <X size={20} />
                 </button>
               </div>
 
               <form onSubmit={handleCreateTeacher} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">Name</label>
+                  <label className="block text-sm font-medium text-foreground mb-1">{t("users.name")}</label>
                   <input
                     type="text"
                     required
@@ -226,7 +229,7 @@ export default function AdminUsersPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">ID / Passport Number</label>
+                  <label className="block text-sm font-medium text-foreground mb-1">{t("users.idLabel")}</label>
                   <input
                     type="text"
                     required
@@ -236,7 +239,7 @@ export default function AdminUsersPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">Phone Number</label>
+                  <label className="block text-sm font-medium text-foreground mb-1">{t("users.phoneLabel")}</label>
                   <input
                     type="text"
                     required
@@ -246,24 +249,24 @@ export default function AdminUsersPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">Teacher Role</label>
+                  <label className="block text-sm font-medium text-foreground mb-1">{t("users.roleLabel")}</label>
                   <select
                     value={newTeacherRole}
                     onChange={(e) => setNewTeacherRole(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl border border-sand bg-white text-foreground text-sm focus:outline-none focus:border-saffron focus:ring-1 focus:ring-saffron"
                   >
-                    <option value="NEW_TEACHER">New Teacher (Reviewer)</option>
-                    <option value="PREVIOUS_TEACHER">Previous Teacher (Reviewer & Enrollment)</option>
-                    <option value="AREA_TEACHER">Area Teacher (Final Approval)</option>
+                    <option value="TEACHER">{t("users.roleTeacher")}</option>
+                    <option value="ADMIN">{t("users.roleAdmin")}</option>
                   </select>
                 </div>
                 <button
                   type="submit"
                   disabled={creating}
+                  title={t("tt.addTeacher")}
                   className="w-full mt-4 flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-saffron text-cream text-sm font-medium hover:bg-saffron-dark transition-all duration-300 disabled:opacity-50"
                 >
                   <Save size={16} />
-                  {creating ? "Creating..." : "Save Teacher"}
+                  {creating ? t("users.creating") : t("users.saveTeacher")}
                 </button>
               </form>
             </motion.div>

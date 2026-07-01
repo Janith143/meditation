@@ -20,6 +20,7 @@ import Navbar from "@/components/Navbar";
 import ZenBackground from "@/components/ZenBackground";
 import StudentDashboard from "@/components/StudentDashboard";
 import { useAuthStore } from "@/store/auth";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 
 interface AppUser {
   name: string;
@@ -113,6 +114,7 @@ interface Stats {
 
 export default function DashboardPage() {
   const { user, checkAuth } = useAuthStore();
+  const { t } = useLang();
   const router = useRouter();
   const [applications, setApplications] = useState<Application[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
@@ -201,7 +203,7 @@ export default function DashboardPage() {
   const handleAssignTeachers = async (appId: string) => {
     const assign = assignments[appId];
     if (!assign?.new || !assign?.area) {
-      setAssignmentFeedback(prev => ({ ...prev, [appId]: { type: "error", text: "New and Area Teachers required." } }));
+      setAssignmentFeedback(prev => ({ ...prev, [appId]: { type: "error", text: t("dash.assignRequired") } }));
       setTimeout(() => setAssignmentFeedback(prev => { const next = { ...prev }; delete next[appId]; return next; }), 3000);
       return;
     }
@@ -218,13 +220,13 @@ export default function DashboardPage() {
       });
       if (res.ok) {
         await fetchData();
-        setAssignmentFeedback(prev => ({ ...prev, [appId]: { type: "success", text: "Teachers assigned successfully!" } }));
+        setAssignmentFeedback(prev => ({ ...prev, [appId]: { type: "success", text: t("dash.assignSuccess") } }));
       } else {
-        setAssignmentFeedback(prev => ({ ...prev, [appId]: { type: "error", text: "Failed to assign teachers" } }));
+        setAssignmentFeedback(prev => ({ ...prev, [appId]: { type: "error", text: t("dash.assignFail") } }));
       }
     } catch (err) {
       console.error("Teacher assign error:", err);
-      setAssignmentFeedback(prev => ({ ...prev, [appId]: { type: "error", text: "An error occurred" } }));
+      setAssignmentFeedback(prev => ({ ...prev, [appId]: { type: "error", text: t("dash.assignError") } }));
     }
     setProcessing(false);
     setTimeout(() => setAssignmentFeedback(prev => { const next = { ...prev }; delete next[appId]; return next; }), 3000);
@@ -240,7 +242,7 @@ export default function DashboardPage() {
         await fetchData();
       } else {
         const errorData = await res.json();
-        alert(`Certification failed: ${errorData.error}`);
+        alert(t("dash.certifyFailed", { error: errorData.error }));
       }
     } catch (err) {
       console.error("Certify error:", err);
@@ -273,19 +275,19 @@ export default function DashboardPage() {
         ) : (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <h1 className="font-serif text-2xl font-bold text-foreground mb-2 lining-nums">
-            {user.role === "ADMIN" ? "Admin" : "Teacher"} Dashboard
+            {user.role === "ADMIN" ? t("dash.titleAdmin") : t("dash.titleTeacher")}
           </h1>
-          <p className="text-sm text-warm-gray mb-8">Review and manage student applications.</p>
+          <p className="text-sm text-warm-gray mb-8">{t("dash.sub")}</p>
 
           {/* Stats Cards */}
           {stats && (
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-8">
               {[
-                { label: "Students", value: stats.totalStudents, icon: Users, color: "text-saffron" },
-                { label: "Total Apps", value: stats.totalApplications, icon: FileText, color: "text-earth" },
-                { label: "Pending", value: stats.pendingApplications, icon: Clock, color: "text-amber-600" },
-                { label: "Approved", value: stats.approvedApplications, icon: CheckCircle, color: "text-green-600" },
-                { label: "Rejected", value: stats.rejectedApplications, icon: XCircle, color: "text-red-500" },
+                { label: t("dash.stat.students"), value: stats.totalStudents, icon: Users, color: "text-saffron" },
+                { label: t("dash.stat.totalApps"), value: stats.totalApplications, icon: FileText, color: "text-earth" },
+                { label: t("dash.stat.pending"), value: stats.pendingApplications, icon: Clock, color: "text-amber-600" },
+                { label: t("dash.stat.approved"), value: stats.approvedApplications, icon: CheckCircle, color: "text-green-600" },
+                { label: t("dash.stat.rejected"), value: stats.rejectedApplications, icon: XCircle, color: "text-red-500" },
               ].map((stat) => {
                 const Icon = stat.icon;
                 return (
@@ -315,11 +317,11 @@ export default function DashboardPage() {
                       : "bg-white/50 text-warm-gray border border-sand/50 hover:bg-saffron/10"
                   }`}
                 >
-                  {f === "ALL" ? "All" : f.replace("_", " ").toLowerCase().replace(/\b\w/g, (l) => l.toUpperCase())}
+                  {t(`dash.filter.${f}`)}
                 </button>
               ))}
             <span className="text-xs text-warm-gray ml-2">
-              {filteredApps.length} application{filteredApps.length !== 1 ? "s" : ""}
+              {t("dash.countApps", { count: filteredApps.length })}
             </span>
           </div>
 
@@ -327,12 +329,12 @@ export default function DashboardPage() {
           {loading ? (
             <div className="text-center py-20">
               <div className="w-8 h-8 border-2 border-saffron/30 border-t-saffron rounded-full animate-spin mx-auto mb-3" />
-              <p className="text-sm text-warm-gray">Loading applications...</p>
+              <p className="text-sm text-warm-gray">{t("dash.loading")}</p>
             </div>
           ) : filteredApps.length === 0 ? (
             <div className="text-center py-16 bg-white/50 rounded-2xl border border-sand/50">
               <BarChart3 size={36} className="mx-auto text-sand mb-3" />
-              <p className="text-sm text-warm-gray">No applications match the current filter.</p>
+              <p className="text-sm text-warm-gray">{t("dash.noMatch")}</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -357,7 +359,7 @@ export default function DashboardPage() {
                             {app.firstName} {app.lastName}
                           </p>
                           <p className="text-xs text-warm-gray">
-                            {app.courseType} &middot; {app.centerName || "No center"} &middot;{" "}
+                            {t(`course.${app.courseType}`)} &middot; {app.centerName || t("dash.noCenter")} &middot;{" "}
                             {new Date(app.createdAt).toLocaleDateString()}
                           </p>
                         </div>
@@ -372,7 +374,7 @@ export default function DashboardPage() {
                                 : "bg-amber-50 text-amber-700 border border-amber-200"
                           }`}
                         >
-                          {app.status}
+                          {t(`status.${app.status}`)}
                         </span>
                         {isExpanded ? <ChevronUp size={16} className="text-warm-gray" /> : <ChevronDown size={16} className="text-warm-gray" />}
                       </div>
@@ -391,157 +393,157 @@ export default function DashboardPage() {
                           <div className="border-t border-sand/50 p-5 space-y-5">
                             {/* Page 1 Summary */}
                             <div>
-                              <h4 className="text-xs font-semibold text-saffron uppercase tracking-wider mb-2">Page 1 — Personal Info</h4>
+                              <h4 className="text-xs font-semibold text-saffron uppercase tracking-wider mb-2">{t("dash.page1")}</h4>
                               <div className="grid sm:grid-cols-3 gap-2 text-xs">
                                 <p>
-                                  <span className="text-warm-gray">DOB:</span> {app.dateOfBirth}
+                                  <span className="text-warm-gray">{t("dash.dob")}:</span> {app.dateOfBirth}
                                   {app.dateOfBirth && Math.floor((new Date().getTime() - new Date(app.dateOfBirth).getTime()) / 3.15576e+10) < 18 && (
                                     <span className="ml-2 px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 font-bold text-[10px]">
-                                      UNDER 18 ({Math.floor((new Date().getTime() - new Date(app.dateOfBirth).getTime()) / 3.15576e+10)} yrs)
+                                      {t("dash.under18", { age: Math.floor((new Date().getTime() - new Date(app.dateOfBirth).getTime()) / 3.15576e+10) })}
                                     </span>
                                   )}
                                 </p>
-                                <p><span className="text-warm-gray">Gender:</span> {app.gender}</p>
-                                <p><span className="text-warm-gray">Country:</span> {app.nationality}</p>
-                                <p><span className="text-warm-gray">ID/Passport:</span> {app.email}</p>
-                                <p><span className="text-warm-gray">Phone:</span> {app.phoneNumber}</p>
-                                <p><span className="text-warm-gray">Languages:</span> {app.languagesSpoken}</p>
-                                <p><span className="text-warm-gray">Emergency:</span> {app.emergencyContact} ({app.emergencyPhone})</p>
+                                <p><span className="text-warm-gray">{t("dash.gender")}:</span> {app.gender}</p>
+                                <p><span className="text-warm-gray">{t("dash.country")}:</span> {app.nationality}</p>
+                                <p><span className="text-warm-gray">{t("dash.idPassport")}:</span> {app.email}</p>
+                                <p><span className="text-warm-gray">{t("dash.phone")}:</span> {app.phoneNumber}</p>
+                                <p><span className="text-warm-gray">{t("dash.languages")}:</span> {app.languagesSpoken}</p>
+                                <p><span className="text-warm-gray">{t("dash.emergency")}:</span> {app.emergencyContact} ({app.emergencyPhone})</p>
                                 {app.pregnancyStatus && app.pregnancyStatus !== "N/A" && (
-                                  <p><span className="text-warm-gray">Pregnancy:</span> {app.pregnancyStatus} {app.pregnancyMonths ? `(${app.pregnancyMonths} months)` : ""}</p>
+                                  <p><span className="text-warm-gray">{t("dash.pregnancy")}:</span> {app.pregnancyStatus} {app.pregnancyMonths ? `(${app.pregnancyMonths})` : ""}</p>
                                 )}
                               </div>
                             </div>
 
                             {/* Page 2 Summary */}
                             <div>
-                              <h4 className="text-xs font-semibold text-saffron uppercase tracking-wider mb-2">Page 2 — Medical Info</h4>
+                              <h4 className="text-xs font-semibold text-saffron uppercase tracking-wider mb-2">{t("dash.page2")}</h4>
                               <div className="flex flex-wrap gap-2 mb-2">
                                 {[
-                                  { label: "Diabetes", val: app.hasDiabetes },
-                                  { label: "Heart", val: app.hasHeartCondition },
-                                  { label: "Epilepsy", val: app.hasEpilepsy },
-                                  { label: "Asthma", val: app.hasAsthma },
-                                  { label: "Back", val: app.hasBackProblems },
-                                  { label: "High BP", val: app.hasHighBloodPressure },
-                                  { label: "Hepatitis", val: app.hasHepatitis },
-                                  { label: "Tuberculosis", val: app.hasTuberculosis },
-                                  { label: "Typhoid", val: app.hasTyphoid },
-                                  { label: "Other Infectious", val: app.hasOtherInfectious },
-                                  { label: "Depression", val: app.hasDepression },
-                                  { label: "Anxiety", val: app.hasAnxiety },
-                                  { label: "Schizophrenia", val: app.hasSchizophrenia },
+                                  { key: "apply.medical.diabetes", val: app.hasDiabetes },
+                                  { key: "apply.medical.heart", val: app.hasHeartCondition },
+                                  { key: "apply.medical.epilepsy", val: app.hasEpilepsy },
+                                  { key: "apply.medical.asthma", val: app.hasAsthma },
+                                  { key: "apply.medical.back", val: app.hasBackProblems },
+                                  { key: "apply.medical.bp", val: app.hasHighBloodPressure },
+                                  { key: "apply.medical.hepatitis", val: app.hasHepatitis },
+                                  { key: "apply.medical.tb", val: app.hasTuberculosis },
+                                  { key: "apply.medical.typhoid", val: app.hasTyphoid },
+                                  { key: "apply.medical.otherInfectious", val: app.hasOtherInfectious },
+                                  { key: "apply.medical.depression", val: app.hasDepression },
+                                  { key: "apply.medical.anxiety", val: app.hasAnxiety },
+                                  { key: "apply.medical.schizophrenia", val: app.hasSchizophrenia },
                                 ].map((c) => (
                                   <span
-                                    key={c.label}
+                                    key={c.key}
                                     className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
                                       c.val ? "bg-red-50 text-red-600 border border-red-200" : "bg-green-50 text-green-600 border border-green-200"
                                     }`}
                                   >
-                                    {c.label}: {c.val ? "Yes" : "No"}
+                                    {t(c.key)}: {c.val ? t("common.yes") : t("common.no")}
                                   </span>
                                 ))}
                               </div>
-                              {app.usesDrugs && <p className="text-xs text-warm-gray mt-1"><span className="text-red-600 font-medium">Uses Drugs:</span> {app.drugDetails}</p>}
-                              {app.otherConditions && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">Other:</span> {app.otherConditions}</p>}
-                              {app.currentMedications && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">Medications:</span> {app.currentMedications}</p>}
-                              {app.dietaryRequirements && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">Dietary Requirements:</span> {app.dietaryRequirements}</p>}
+                              {app.usesDrugs && <p className="text-xs text-warm-gray mt-1"><span className="text-red-600 font-medium">{t("dash.usesDrugs")}:</span> {app.drugDetails}</p>}
+                              {app.otherConditions && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">{t("dash.other")}:</span> {app.otherConditions}</p>}
+                              {app.currentMedications && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">{t("dash.medications")}:</span> {app.currentMedications}</p>}
+                              {app.dietaryRequirements && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">{t("dash.dietary")}:</span> {app.dietaryRequirements}</p>}
                             </div>
 
                             {/* Page 3 Summary */}
                             <div>
-                              <h4 className="text-xs font-semibold text-saffron uppercase tracking-wider mb-2">Page 3 — Family Info</h4>
+                              <h4 className="text-xs font-semibold text-saffron uppercase tracking-wider mb-2">{t("dash.page3")}</h4>
                               <div className="grid sm:grid-cols-3 gap-2 text-xs">
-                                <p><span className="text-warm-gray">Marital Status:</span> {app.maritalStatus}</p>
-                                {app.maritalStatus === "Married" && <p><span className="text-warm-gray">Spouse:</span> {app.spouseName}</p>}
-                                <p><span className="text-warm-gray">Dependents:</span> {app.dependentsCount}</p>
-                                <p><span className="text-warm-gray">Next of Kin:</span> {app.nextOfKinName} ({app.nextOfKinRelationship})</p>
-                                <p><span className="text-warm-gray">Kin Contact:</span> {app.nextOfKinContact}</p>
-                                <p><span className="text-warm-gray">Family Aware:</span> {app.familyAware ? "Yes" : "No"}</p>
+                                <p><span className="text-warm-gray">{t("dash.maritalStatus")}:</span> {app.maritalStatus}</p>
+                                {app.maritalStatus === "Married" && <p><span className="text-warm-gray">{t("dash.spouse")}:</span> {app.spouseName}</p>}
+                                <p><span className="text-warm-gray">{t("dash.dependents")}:</span> {app.dependentsCount}</p>
+                                <p><span className="text-warm-gray">{t("dash.nextOfKin")}:</span> {app.nextOfKinName} ({app.nextOfKinRelationship})</p>
+                                <p><span className="text-warm-gray">{t("dash.kinContact")}:</span> {app.nextOfKinContact}</p>
+                                <p><span className="text-warm-gray">{t("dash.familyAware")}:</span> {app.familyAware ? t("common.yes") : t("common.no")}</p>
                               </div>
-                              {app.familyHealthHistory && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">Family Health History:</span> {app.familyHealthHistory}</p>}
+                              {app.familyHealthHistory && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">{t("dash.familyHealth")}:</span> {app.familyHealthHistory}</p>}
                             </div>
 
                             {/* Page 4 Summary */}
                             <div>
-                              <h4 className="text-xs font-semibold text-saffron uppercase tracking-wider mb-2">Page 4 — Occupational Info</h4>
+                              <h4 className="text-xs font-semibold text-saffron uppercase tracking-wider mb-2">{t("dash.page4")}</h4>
                               <div className="grid sm:grid-cols-3 gap-2 text-xs mb-2">
-                                <p><span className="text-warm-gray">Occupation:</span> {app.occupation}</p>
-                                <p><span className="text-warm-gray">Employer:</span> {app.employer}</p>
-                                <p><span className="text-warm-gray">Employer Contact:</span> {app.employerContact}</p>
+                                <p><span className="text-warm-gray">{t("dash.occupation")}:</span> {app.occupation}</p>
+                                <p><span className="text-warm-gray">{t("dash.employer")}:</span> {app.employer}</p>
+                                <p><span className="text-warm-gray">{t("dash.employerContact")}:</span> {app.employerContact}</p>
                               </div>
-                              {app.reasonForAttending && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">Reason:</span> {app.reasonForAttending}</p>}
-                              {app.specialRequests && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">Special Requests:</span> {app.specialRequests}</p>}
+                              {app.reasonForAttending && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">{t("dash.reason")}:</span> {app.reasonForAttending}</p>}
+                              {app.specialRequests && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">{t("dash.specialRequests")}:</span> {app.specialRequests}</p>}
                               <p className="text-xs mt-2">
-                                <span className="text-warm-gray">Discipline Declaration:</span>{" "}
+                                <span className="text-warm-gray">{t("dash.disciplineDecl")}:</span>{" "}
                                 <span className={app.disciplineDeclaration ? "text-green-600 font-medium" : "text-red-600 font-medium"}>
-                                  {app.disciplineDeclaration ? "Accepted" : "Not Accepted"}
+                                  {app.disciplineDeclaration ? t("dash.accepted") : t("dash.notAccepted")}
                                 </span>
                                 {" | "}
-                                <span className="text-warm-gray">Final Instructions:</span>{" "}
+                                <span className="text-warm-gray">{t("dash.finalInstr")}:</span>{" "}
                                 <span className={app.finalInstructions ? "text-green-600 font-medium" : "text-red-600 font-medium"}>
-                                  {app.finalInstructions ? "Accepted" : "Not Accepted"}
+                                  {app.finalInstructions ? t("dash.accepted") : t("dash.notAccepted")}
                                 </span>
                               </p>
                             </div>
 
                             {/* Page 5 - Course History */}
                             <div>
-                              <h4 className="text-xs font-semibold text-saffron uppercase tracking-wider mb-2">Page 5 — Course History</h4>
+                              <h4 className="text-xs font-semibold text-saffron uppercase tracking-wider mb-2">{t("dash.page5")}</h4>
                               {history && history.length > 0 ? (
                                 <div className="grid sm:grid-cols-2 gap-2 text-xs">
-                                  <p><span className="text-warm-gray">10-Day Courses:</span> {history[0].manual10DayCount}</p>
-                                  <p><span className="text-warm-gray">20-Day Courses:</span> {history[0].manual20DayCount}</p>
-                                  <p><span className="text-warm-gray">30-Day Courses:</span> {history[0].manual30DayCount}</p>
-                                  <p><span className="text-warm-gray">Last Course End Date:</span> {history[0].lastCourseEndDate || "N/A"}</p>
-                                  <p><span className="text-warm-gray">Previous Teacher:</span> {teachers.find(t => t.id === history[0].previousTeacherId)?.name || history[0].previousTeacherId || "N/A"}</p>
+                                  <p><span className="text-warm-gray">{t("dash.10day")}:</span> {history[0].manual10DayCount}</p>
+                                  <p><span className="text-warm-gray">{t("dash.20day")}:</span> {history[0].manual20DayCount}</p>
+                                  <p><span className="text-warm-gray">{t("dash.30day")}:</span> {history[0].manual30DayCount}</p>
+                                  <p><span className="text-warm-gray">{t("dash.lastEnd")}:</span> {history[0].lastCourseEndDate || t("common.na")}</p>
+                                  <p><span className="text-warm-gray">{t("dash.prevTeacher")}:</span> {teachers.find(tt => tt.id === history[0].previousTeacherId)?.name || history[0].previousTeacherId || t("common.na")}</p>
                                 </div>
                               ) : (
-                                <p className="text-xs text-warm-gray">No manual course history provided.</p>
+                                <p className="text-xs text-warm-gray">{t("dash.noHistory")}</p>
                               )}
                             </div>
 
                             {/* Page 6 - Internal (Teacher/Admin only) */}
                             <div className="bg-cream-dark/50 rounded-xl p-4 border border-saffron/10">
                               <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-3">
-                                Page 6 — Internal Notes (Hidden from Student)
+                                {t("dash.page6")}
                               </h4>
                               <div className="mb-4">
                                 {user.role === "ADMIN" ? (
                                   <div className="space-y-3">
-                                    <h5 className="text-xs font-semibold text-foreground">Assign Teachers</h5>
+                                    <h5 className="text-xs font-semibold text-foreground">{t("dash.assignTeachers")}</h5>
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                       <div>
-                                        <label className="block text-[10px] text-warm-gray mb-1">Previous Teacher (Optional)</label>
+                                        <label className="block text-[10px] text-warm-gray mb-1">{t("dash.prevTeacherOpt")}</label>
                                         <select
                                           value={assignments[app.id]?.prev ?? app.previousTeacherId ?? ""}
                                           onChange={(e) => setAssignments(prev => ({ ...prev, [app.id]: { ...prev[app.id], prev: e.target.value } }))}
                                           className="w-full px-2 py-1 text-xs rounded border border-sand bg-white"
                                         >
-                                          <option value="">None</option>
-                                          {teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                                          <option value="">{t("common.none")}</option>
+                                          {teachers.map((tc) => <option key={tc.id} value={tc.id}>{tc.name}</option>)}
                                         </select>
                                       </div>
                                       <div>
-                                        <label className="block text-[10px] text-warm-gray mb-1">New Teacher (Required)</label>
+                                        <label className="block text-[10px] text-warm-gray mb-1">{t("dash.newTeacherReq")}</label>
                                         <select
                                           value={assignments[app.id]?.new ?? app.newTeacherId ?? ""}
                                           onChange={(e) => setAssignments(prev => ({ ...prev, [app.id]: { ...prev[app.id], new: e.target.value } }))}
                                           className="w-full px-2 py-1 text-xs rounded border border-sand bg-white"
                                         >
-                                          <option value="">Select New Teacher</option>
-                                          {teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                                          <option value="">{t("dash.selectNewTeacher")}</option>
+                                          {teachers.map((tc) => <option key={tc.id} value={tc.id}>{tc.name}</option>)}
                                         </select>
                                       </div>
                                       <div>
-                                        <label className="block text-[10px] text-warm-gray mb-1">Area Teacher (Required)</label>
+                                        <label className="block text-[10px] text-warm-gray mb-1">{t("dash.areaTeacherReq")}</label>
                                         <select
                                           value={assignments[app.id]?.area ?? app.areaTeacherId ?? ""}
                                           onChange={(e) => setAssignments(prev => ({ ...prev, [app.id]: { ...prev[app.id], area: e.target.value } }))}
                                           className="w-full px-2 py-1 text-xs rounded border border-sand bg-white"
                                         >
-                                          <option value="">Select Area Teacher</option>
-                                          {teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                                          <option value="">{t("dash.selectAreaTeacher")}</option>
+                                          {teachers.map((tc) => <option key={tc.id} value={tc.id}>{tc.name}</option>)}
                                         </select>
                                       </div>
                                     </div>
@@ -549,9 +551,10 @@ export default function DashboardPage() {
                                       <button
                                         onClick={() => handleAssignTeachers(app.id)}
                                         disabled={processing}
+                                        title={t("tt.assign")}
                                         className="px-3 py-1.5 bg-saffron text-cream text-xs font-medium rounded hover:bg-saffron-dark transition-colors disabled:opacity-50"
                                       >
-                                        Save Assignments
+                                        {t("dash.saveAssignments")}
                                       </button>
                                       <AnimatePresence>
                                         {assignmentFeedback[app.id] && (
@@ -569,22 +572,22 @@ export default function DashboardPage() {
                                   </div>
                                 ) : (
                                   <div className="space-y-1 text-xs">
-                                    <p><span className="text-warm-gray font-medium">Previous Teacher:</span> {teachers.find(t => t.id === app.previousTeacherId)?.name || "None"}</p>
-                                    <p><span className="text-warm-gray font-medium">New Teacher:</span> {teachers.find(t => t.id === app.newTeacherId)?.name || "Unassigned"}</p>
-                                    <p><span className="text-warm-gray font-medium">Area Teacher:</span> {teachers.find(t => t.id === app.areaTeacherId)?.name || "Unassigned"}</p>
-                                    <p className="mt-2"><span className="text-warm-gray font-medium">Current Stage:</span> <span className="font-semibold text-saffron">{app.currentReviewStage?.replace("PENDING_", "") || "Waiting for Assignment"}</span></p>
+                                    <p><span className="text-warm-gray font-medium">{t("dash.prevTeacher")}:</span> {teachers.find(tc => tc.id === app.previousTeacherId)?.name || t("common.none")}</p>
+                                    <p><span className="text-warm-gray font-medium">{t("dash.newTeacher")}:</span> {teachers.find(tc => tc.id === app.newTeacherId)?.name || t("dash.unassigned")}</p>
+                                    <p><span className="text-warm-gray font-medium">{t("dash.areaTeacher")}:</span> {teachers.find(tc => tc.id === app.areaTeacherId)?.name || t("dash.unassigned")}</p>
+                                    <p className="mt-2"><span className="text-warm-gray font-medium">{t("dash.currentStage")}:</span> <span className="font-semibold text-saffron">{app.currentReviewStage ? t(`dash.stage.${app.currentReviewStage}`) : t("dash.waitingAssignment")}</span></p>
                                   </div>
                                 )}
                               </div>
                               {app.assistantTeacherRemarks && (
                                 <p className="text-xs mb-2">
-                                  <span className="text-warm-gray font-medium">Previous Teacher Remarks:</span>{" "}
+                                  <span className="text-warm-gray font-medium">{t("dash.prevTeacherRemarks")}:</span>{" "}
                                   {app.assistantTeacherRemarks}
                                 </p>
                               )}
                               {app.regionalCoordinatorRemarks && (
                                 <p className="text-xs mb-2">
-                                  <span className="text-warm-gray font-medium">Previous Coordinator Remarks:</span>{" "}
+                                  <span className="text-warm-gray font-medium">{t("dash.prevCoordRemarks")}:</span>{" "}
                                   {app.regionalCoordinatorRemarks}
                                 </p>
                               )}
@@ -593,11 +596,11 @@ export default function DashboardPage() {
                                   // @ts-ignore
                                   const rejection = app.reviews?.find((r: any) => r.decision === "REJECTED");
                                   if (!rejection) return null;
-                                  const rejectingTeacher = teachers.find(t => t.id === rejection.reviewerId)?.name || "A Teacher";
+                                  const rejectingTeacher = teachers.find(tc => tc.id === rejection.reviewerId)?.name || t("dash.aTeacher");
                                   return (
                                     <div className="mt-3 p-3 bg-red-50 border border-red-100 rounded-lg">
-                                      <p className="text-xs text-red-800 font-medium">Rejected by: {rejectingTeacher}</p>
-                                      <p className="text-xs text-red-600 mt-1">Reason: {rejection.remarks}</p>
+                                      <p className="text-xs text-red-800 font-medium">{t("dash.rejectedBy", { name: rejectingTeacher })}</p>
+                                      <p className="text-xs text-red-600 mt-1">{t("dash.rejectReason", { reason: rejection.remarks })}</p>
                                     </div>
                                   );
                                 })()
@@ -611,18 +614,20 @@ export default function DashboardPage() {
                                 <button
                                   onClick={() => handleApprove(app.id)}
                                   disabled={processing}
+                                  title={t("tt.approve")}
                                   className="flex items-center gap-2 px-5 py-2 rounded-xl bg-saffron text-cream text-sm font-medium hover:bg-saffron-dark transition-all duration-300 disabled:opacity-50"
                                 >
                                   <Check size={16} />
-                                  Approve
+                                  {t("dash.approve")}
                                 </button>
                                 <button
                                   onClick={() => setRejectionModal(app.id)}
                                   disabled={processing}
+                                  title={t("tt.reject")}
                                   className="flex items-center gap-2 px-5 py-2 rounded-xl bg-red-500 text-white text-sm font-medium hover:bg-red-600 transition-all duration-300 disabled:opacity-50"
                                 >
                                   <X size={16} />
-                                  Reject
+                                  {t("dash.reject")}
                                 </button>
                               </div>
                             )}
@@ -632,10 +637,11 @@ export default function DashboardPage() {
                                 <button
                                   onClick={() => handleCertify(app.id)}
                                   disabled={processing}
+                                  title={t("tt.certify")}
                                   className="flex items-center gap-2 px-5 py-2 rounded-xl bg-green-600 text-white text-sm font-medium hover:bg-green-700 transition-all duration-300 disabled:opacity-50"
                                 >
                                   <CheckCircle size={16} />
-                                  Certify Completion
+                                  {t("dash.certify")}
                                 </button>
                               </div>
                             )}
@@ -643,7 +649,7 @@ export default function DashboardPage() {
                               <div className="flex items-center gap-3 pt-2">
                                 <span className="flex items-center gap-2 px-4 py-1.5 rounded-xl bg-green-50 text-green-700 text-sm font-medium border border-green-200">
                                   <CheckCircle size={16} />
-                                  Certified
+                                  {t("dash.certified")}
                                 </span>
                               </div>
                             )}
@@ -677,18 +683,18 @@ export default function DashboardPage() {
               onClick={(e) => e.stopPropagation()}
               className="bg-cream rounded-2xl border border-sand/50 shadow-2xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto"
             >
-              <h3 className="font-serif text-lg font-bold text-red-600 mb-4">Reject Application</h3>
+              <h3 className="font-serif text-lg font-bold text-red-600 mb-4">{t("dash.rejectTitle")}</h3>
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">Rejection Reason</label>
-                  <p className="text-xs text-warm-gray mb-2">This reason will be sent to the applicant via SMS.</p>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">{t("dash.rejectLabel")}</label>
+                  <p className="text-xs text-warm-gray mb-2">{t("dash.rejectHint")}</p>
                   <textarea
                     value={remarks}
                     onChange={(e) => setRemarks(e.target.value)}
                     className="w-full px-4 py-3 rounded-xl border border-sand bg-white text-foreground text-sm resize-none focus:outline-none focus:ring-2 focus:ring-red-500/50"
                     rows={4}
-                    placeholder="Please explain why the application is being rejected..."
+                    placeholder={t("dash.rejectPlaceholder")}
                   />
                 </div>
               </div>
@@ -697,10 +703,11 @@ export default function DashboardPage() {
                 <button
                   onClick={() => handleReject(rejectionModal)}
                   disabled={processing || !remarks.trim()}
+                  title={t("tt.reject")}
                   className="flex-1 flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-500 text-white text-sm font-medium hover:bg-red-600 transition-all duration-300 disabled:opacity-50"
                 >
                   <X size={16} />
-                  {processing ? "Processing..." : "Confirm Rejection"}
+                  {processing ? t("common.processing") : t("dash.confirmReject")}
                 </button>
               </div>
 
@@ -708,7 +715,7 @@ export default function DashboardPage() {
                 onClick={() => setRejectionModal(null)}
                 className="w-full mt-3 py-2 text-sm text-warm-gray hover:text-foreground transition-colors text-center"
               >
-                Cancel
+                {t("common.cancel")}
               </button>
             </motion.div>
           </motion.div>

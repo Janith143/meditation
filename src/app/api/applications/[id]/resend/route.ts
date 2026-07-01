@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUserFromCookie } from "@/lib/auth";
+import { validateSubmission } from "@/lib/application-validation";
+
+function safeParse(json: string | null | undefined): Record<string, unknown> {
+  try { return JSON.parse(json || "{}"); } catch { return {}; }
+}
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -23,6 +28,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Only rejected applications can be resent" }, { status: 400 });
     }
 
+    // Re-validate the copied data before resubmitting (same rules as a fresh submission).
+    const validationError = validateSubmission({
+      courseId: oldApp.courseId,
+      personalInfo: safeParse(oldApp.personalInfo),
+      familyInfo: safeParse(oldApp.familyInfo),
+      occupationalInfo: safeParse(oldApp.occupationalInfo),
+    });
+    if (validationError) {
+      return NextResponse.json({ error: validationError }, { status: 400 });
+    }
+
     // Create a new application with the same data, but resetting state
     const newApp = await prisma.application.create({
       data: {
@@ -34,9 +50,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         familyInfo: oldApp.familyInfo,
         occupationalInfo: oldApp.occupationalInfo,
         courseHistory: oldApp.courseHistory,
-        assistantTeacherRemarks: oldApp.assistantTeacherRemarks,
-        regionalCoordinatorRemarks: oldApp.regionalCoordinatorRemarks,
         status: "PENDING",
+        submittedAt: new Date(),
         // Do not copy routing logic or IDs
       }
     });

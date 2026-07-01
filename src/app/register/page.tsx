@@ -10,13 +10,16 @@ import ZenBackground from "@/components/ZenBackground";
 import PhoneInput from "@/components/PhoneInput";
 import { useAuthStore } from "@/store/auth";
 import { validatePhone } from "@/lib/phone-validation";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 
 export default function RegisterPage() {
+  const { t } = useLang();
   const [name, setName] = useState("");
   const [country, setCountry] = useState("");
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
   const [idCardNumber, setIdCardNumber] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { register } = useAuthStore();
@@ -27,33 +30,37 @@ export default function RegisterPage() {
     setError("");
 
     if (!name.trim() || name.trim().length < 2) {
-      setError("Please enter a valid full name");
+      setError(t("register.errName"));
       return;
     }
     if (!idCardNumber.trim()) {
-      setError("ID Card/Passport Number is required");
+      setError(t("register.errId"));
       return;
     }
     if (!country.trim()) {
-      setError("Country is required");
+      setError(t("register.errCountry"));
       return;
     }
     if (!address.trim()) {
-      setError("Address is required");
+      setError(t("register.errAddress"));
       return;
     }
     if (!validatePhone(phone)) {
-      setError("Please enter a valid phone number for the selected country");
+      setError(t("register.errPhone"));
+      return;
+    }
+    if (password.length < 8) {
+      setError(t("register.errPassword"));
       return;
     }
 
     setLoading(true);
-    const success = await register(name, country, address, idCardNumber, phone);
+    const success = await register(name, country, address, idCardNumber, phone, password);
     if (success) {
       router.push("/");
       router.refresh();
     } else {
-      setError("Registration failed. ID may already be registered.");
+      setError(t("register.errFailed"));
     }
     setLoading(false);
   };
@@ -75,8 +82,8 @@ export default function RegisterPage() {
               <div className="w-14 h-14 rounded-full bg-saffron/10 flex items-center justify-center mx-auto mb-4">
                 <UserPlus size={24} className="text-saffron" />
               </div>
-              <h1 className="font-serif text-2xl font-bold text-foreground lining-nums">Begin Your Journey</h1>
-              <p className="text-sm text-warm-gray mt-1">Create your student account</p>
+              <h1 className="font-serif text-2xl font-bold text-foreground lining-nums">{t("register.title")}</h1>
+              <p className="text-sm text-warm-gray mt-1">{t("register.sub")}</p>
             </div>
 
             {error && (
@@ -87,74 +94,93 @@ export default function RegisterPage() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Full Name</label>
+                <label className="block text-sm font-medium text-foreground mb-1.5">{t("register.fullName")}</label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
+                  title={t("register.fullName")}
                   className="w-full px-4 py-3 rounded-xl border border-sand bg-cream/50 text-foreground placeholder:text-warm-gray/50 text-sm"
-                  placeholder="Your full name"
+                  placeholder={t("register.fullNamePlaceholder")}
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Country</label>
+                <label className="block text-sm font-medium text-foreground mb-1.5">{t("register.country")}</label>
                 <input
                   type="text"
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
                   required
+                  title={t("register.country")}
                   className="w-full px-4 py-3 rounded-xl border border-sand bg-cream/50 text-foreground placeholder:text-warm-gray/50 text-sm"
-                  placeholder="Your country"
+                  placeholder={t("register.countryPlaceholder")}
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Address</label>
+                <label className="block text-sm font-medium text-foreground mb-1.5">{t("register.address")}</label>
                 <input
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   required
+                  title={t("register.address")}
                   className="w-full px-4 py-3 rounded-xl border border-sand bg-cream/50 text-foreground placeholder:text-warm-gray/50 text-sm"
-                  placeholder="Your full address"
+                  placeholder={t("register.addressPlaceholder")}
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">ID Card or Passport Number</label>
+                <label className="block text-sm font-medium text-foreground mb-1.5">{t("register.idLabel")}</label>
                 <input
                   type="text"
                   value={idCardNumber}
                   onChange={(e) => setIdCardNumber(e.target.value)}
                   required
+                  title={t("register.idLabel")}
                   className="w-full px-4 py-3 rounded-xl border border-sand bg-cream/50 text-foreground placeholder:text-warm-gray/50 text-sm"
-                  placeholder="e.g. 123456789V"
+                  placeholder={t("register.idPlaceholder")}
                 />
               </div>
 
               <PhoneInput
-                label="Phone Number"
+                label={t("register.phone")}
                 value={phone}
                 onChange={setPhone}
                 required
               />
 
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1.5">{t("register.password")}</label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  minLength={8}
+                  title={t("register.password")}
+                  className="w-full px-4 py-3 rounded-xl border border-sand bg-cream/50 text-foreground placeholder:text-warm-gray/50 text-sm"
+                  placeholder={t("register.passwordPlaceholder")}
+                />
+              </div>
+
               <button
                 type="submit"
                 disabled={loading}
+                title={t("tt.register")}
                 className="w-full py-3 rounded-xl bg-saffron text-cream font-medium text-sm hover:bg-saffron-dark transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed mt-2"
               >
-                {loading ? "Creating account..." : "Create Account"}
+                {loading ? t("register.creating") : t("register.create")}
               </button>
             </form>
 
             <div className="text-center mt-6 space-y-2">
               <p className="text-sm text-warm-gray">
-                Already have an account?{" "}
-                <Link href="/login" className="text-saffron-dark font-medium hover:underline">
-                  Sign in
+                {t("register.haveAccount")}{" "}
+                <Link href="/login" title={t("tt.signIn")} className="text-saffron-dark font-medium hover:underline">
+                  {t("register.signIn")}
                 </Link>
               </p>
             </div>

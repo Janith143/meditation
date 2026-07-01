@@ -6,6 +6,7 @@ import { BookOpen, Plus, X, Save, Calendar, Users, MapPin } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import ZenBackground from "@/components/ZenBackground";
 import { useAuthStore } from "@/store/auth";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 
 interface Course {
   id: string;
@@ -21,6 +22,7 @@ interface Course {
 
 export default function AdminCoursesPage() {
   const { user, checkAuth } = useAuthStore();
+  const { t } = useLang();
   const [courses, setCourses] = useState<Course[]>([]);
   const [teachers, setTeachers] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,7 +120,7 @@ export default function AdminCoursesPage() {
         setEndDate("");
         fetchCourses();
       } else {
-        alert("Failed to create course.");
+        alert(t("courses.createFailed"));
       }
     } catch (err) {
       console.error(err);
@@ -137,15 +139,16 @@ export default function AdminCoursesPage() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8">
             <div>
-              <h1 className="font-serif text-2xl font-bold text-foreground mb-2">Course Management</h1>
-              <p className="text-sm text-warm-gray">Schedule new courses and manage existing ones.</p>
+              <h1 className="font-serif text-2xl font-bold text-foreground mb-2">{t("courses.title")}</h1>
+              <p className="text-sm text-warm-gray">{t("courses.sub")}</p>
             </div>
             <button
               onClick={() => setShowModal(true)}
+              title={t("tt.scheduleCourse")}
               className="mt-4 sm:mt-0 flex items-center gap-2 px-5 py-2.5 rounded-full bg-saffron text-cream text-sm font-medium hover:bg-saffron-dark transition-all duration-300 shadow-lg shadow-saffron/20"
             >
               <Plus size={16} />
-              Schedule Course
+              {t("courses.schedule")}
             </button>
           </div>
 
@@ -166,14 +169,14 @@ export default function AdminCoursesPage() {
                 >
                   <div className="flex justify-between items-start">
                     <div>
-                      <h3 className="font-serif text-lg font-bold text-foreground">{c.courseType}</h3>
+                      <h3 className="font-serif text-lg font-bold text-foreground">{t(`course.${c.courseType}`)}</h3>
                       <div className="flex items-center gap-2 text-xs text-warm-gray mt-1">
                         <MapPin size={12} />
                         {c.centerName}
                       </div>
                     </div>
                     <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium border ${c.status === "OPEN" ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"}`}>
-                      {c.status}
+                      {t(`courses.status.${c.status}`)}
                     </span>
                   </div>
 
@@ -184,11 +187,11 @@ export default function AdminCoursesPage() {
                     </div>
                     <div className="flex items-center gap-2 text-warm-gray">
                       <BookOpen size={14} className="text-saffron" />
-                      <span>{c.capacity} Max Capacity</span>
+                      <span>{t("courses.maxCapacity", { count: c.capacity })}</span>
                     </div>
                     <div className="flex items-center gap-2 text-warm-gray col-span-2">
                       <Users size={14} className="text-saffron" />
-                      <span>{c.enrolled} / {c.capacity} Enrolled</span>
+                      <span>{t("courses.enrolled", { enrolled: c.enrolled, capacity: c.capacity })}</span>
                     </div>
                   </div>
                   
@@ -204,7 +207,7 @@ export default function AdminCoursesPage() {
               
               {courses.length === 0 && (
                 <div className="col-span-2 text-center py-12 bg-white/50 rounded-2xl border border-sand/50">
-                  <p className="text-sm text-warm-gray">No courses scheduled yet.</p>
+                  <p className="text-sm text-warm-gray">{t("courses.none")}</p>
                 </div>
               )}
             </div>
@@ -228,32 +231,32 @@ export default function AdminCoursesPage() {
               className="bg-cream rounded-2xl border border-sand/50 shadow-2xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between mb-6">
-                <h3 className="font-serif text-xl font-bold text-foreground">Schedule Course</h3>
-                <button onClick={() => setShowModal(false)} className="text-warm-gray hover:text-foreground">
+                <h3 className="font-serif text-xl font-bold text-foreground">{t("courses.schedule")}</h3>
+                <button onClick={() => setShowModal(false)} title={t("common.close")} className="text-warm-gray hover:text-foreground">
                   <X size={20} />
                 </button>
               </div>
 
               <form onSubmit={handleCreateCourse} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">Course Type</label>
+                  <label className="block text-sm font-medium text-foreground mb-1">{t("courses.courseType")}</label>
                   <select
                     value={courseType}
                     onChange={(e) => setCourseType(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl border border-sand bg-white text-foreground text-sm focus:outline-none focus:border-saffron focus:ring-1 focus:ring-saffron"
                   >
-                    <option value="10-day">10-Day Course</option>
-                    <option value="20-day">20-Day Course</option>
-                    <option value="30-day">30-Day Course</option>
-                    <option value="45-day">45-Day Course</option>
-                    <option value="60-day">60-Day Course</option>
-                    <option value="satipatthana">Satipatthana Course</option>
-                    <option value="service">Dhamma Service</option>
+                    <option value="10-day">{t("courses.type.10-day")}</option>
+                    <option value="20-day">{t("courses.type.20-day")}</option>
+                    <option value="30-day">{t("courses.type.30-day")}</option>
+                    <option value="45-day">{t("courses.type.45-day")}</option>
+                    <option value="60-day">{t("courses.type.60-day")}</option>
+                    <option value="satipatthana">{t("courses.type.satipatthana")}</option>
+                    <option value="service">{t("courses.type.service")}</option>
                   </select>
                 </div>
-                
+
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">Center</label>
+                  <label className="block text-sm font-medium text-foreground mb-1">{t("courses.center")}</label>
                   <select
                     value={centerName}
                     onChange={(e) => setCenterName(e.target.value)}
@@ -269,7 +272,7 @@ export default function AdminCoursesPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-foreground mb-1">Start Date</label>
+                    <label className="block text-sm font-medium text-foreground mb-1">{t("courses.startDate")}</label>
                     <input
                       type="date"
                       required
@@ -279,7 +282,7 @@ export default function AdminCoursesPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-foreground mb-1">End Date</label>
+                    <label className="block text-sm font-medium text-foreground mb-1">{t("courses.endDate")}</label>
                     <input
                       type="date"
                       required
@@ -292,7 +295,7 @@ export default function AdminCoursesPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-foreground mb-1">Capacity</label>
+                    <label className="block text-sm font-medium text-foreground mb-1">{t("courses.capacity")}</label>
                     <input
                       type="number"
                       required
@@ -304,15 +307,15 @@ export default function AdminCoursesPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">Assigned Teacher (Optional)</label>
+                  <label className="block text-sm font-medium text-foreground mb-1">{t("courses.assignedTeacher")}</label>
                   <select
                     value={teacherId}
                     onChange={(e) => setTeacherId(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl border border-sand bg-white text-foreground text-sm focus:outline-none focus:border-saffron focus:ring-1 focus:ring-saffron"
                   >
-                    <option value="">-- Select a Teacher --</option>
-                    {teachers.map(t => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
+                    <option value="">{t("courses.selectTeacher")}</option>
+                    {teachers.map(tc => (
+                      <option key={tc.id} value={tc.id}>{tc.name}</option>
                     ))}
                   </select>
                 </div>
@@ -320,10 +323,11 @@ export default function AdminCoursesPage() {
                 <button
                   type="submit"
                   disabled={creating}
+                  title={t("tt.scheduleCourse")}
                   className="w-full mt-4 flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-saffron text-cream text-sm font-medium hover:bg-saffron-dark transition-all duration-300 disabled:opacity-50"
                 >
                   <Save size={16} />
-                  {creating ? "Scheduling..." : "Schedule Course"}
+                  {creating ? t("courses.scheduling") : t("courses.schedule")}
                 </button>
               </form>
             </motion.div>

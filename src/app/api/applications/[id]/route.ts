@@ -43,22 +43,6 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       }
     });
 
-    if (status === "PENDING" && existing.status !== "PENDING") {
-      // Check if returning student
-      const completedCount = await prisma.courseEnrollment.count({
-        where: { userId: payload.userId, completedAt: { not: null } }
-      });
-      const reviewerRole = completedCount > 0 ? "PREVIOUS_TEACHER" : "NEW_TEACHER";
-      
-      await prisma.review.create({
-        data: {
-          applicationId: updated.id,
-          reviewerId: "pending", // Will be claimed
-          reviewerRole,
-        }
-      });
-    }
-
     return NextResponse.json({ application: updated });
   } catch (error) {
     console.error("Application patch error:", error);

@@ -1,6 +1,12 @@
 import jwt from "jsonwebtoken";
 
-const JWT_SECRET = process.env.JWT_SECRET || "dhamma-secret-key-change-in-production";
+if (!process.env.JWT_SECRET) {
+  // Fail loud rather than silently signing with a guessable default,
+  // which would let anyone forge tokens (including ADMIN).
+  throw new Error("JWT_SECRET environment variable is not set. Refusing to start with an insecure default.");
+}
+
+const JWT_SECRET: string = process.env.JWT_SECRET;
 
 export interface JWTPayload {
   userId: string;

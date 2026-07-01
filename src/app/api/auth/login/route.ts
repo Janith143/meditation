@@ -1,35 +1,61 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateToken } from "@/lib/auth";
+import { hashPassword, isStrongEnough, verifyPassword, MIN_PASSWORD_LENGTH } from "@/lib/password";
 import { parsePhoneNumberWithError } from "libphonenumber-js";
 
 export async function POST(req: NextRequest) {
   try {
-    const { idPassportNumber, phone } = await req.json();
+    const { idPassportNumber, phone, password } = await req.json();
 
-    if (!idPassportNumber || !phone) {
+    if (!idPassportNumber || !password) {
       return NextResponse.json({ error: "Missing credentials" }, { status: 400 });
     }
 
-    let parsedPhone = phone;
-    try {
-      const phoneNumber = parsePhoneNumberWithError(phone);
-      if (phoneNumber.isValid()) {
-        parsedPhone = phoneNumber.number; 
-      }
-    } catch (e) {
-      // ignore, we'll try to match exact input if not valid
-    }
-
-    const user = await prisma.user.findFirst({
-      where: {
-        idPassportNumber,
-        phoneNumber: parsedPhone
-      }
+    const user = await prisma.user.findUnique({
+      where: { idPassportNumber },
     });
 
     if (!user) {
       return NextResponse.json({ error: "No account found" }, { status: 401 });
+    }
+
+    if (user.passwordHash) {
+      // Normal login: password required.
+      const ok = await verifyPassword(password, user.passwordHash);
+      if (!ok) {
+        return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
+      }
+    } else {
+      // Legacy account (never set a password): one-time bootstrap.
+      // Require the registered phone to prove identity, then set the chosen password.
+      if (!phone) {
+        return NextResponse.json(
+          { error: "First-time login: please enter your registered phone number to set a password.", needsPhone: true },
+          { status: 401 }
+        );
+      }
+      if (!isStrongEnough(password)) {
+        return NextResponse.json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` }, { status: 400 });
+      }
+
+      let parsedPhone = phone;
+      try {
+        const phoneNumber = parsePhoneNumberWithError(phone);
+        if (phoneNumber.isValid()) parsedPhone = phoneNumber.number;
+      } catch {
+        // fall through to exact-match comparison
+      }
+
+      const normalize = (p: string) => p.replace(/\s+/g, "");
+      if (normalize(user.phoneNumber) !== normalize(parsedPhone)) {
+        return NextResponse.json({ error: "Phone number does not match our records." }, { status: 401 });
+      }
+
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash: await hashPassword(password) },
+      });
     }
 
     const token = generateToken({

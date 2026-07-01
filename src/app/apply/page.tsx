@@ -23,6 +23,8 @@ import ZenBackground from "@/components/ZenBackground";
 import PhoneInput from "@/components/PhoneInput";
 import { useAuthStore } from "@/store/auth";
 import { validatePhone } from "@/lib/phone-validation";
+import { computeEligibility } from "@/lib/eligibility";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 
 interface CourseSchedule {
   id: string;
@@ -40,6 +42,7 @@ const checkboxClass = "w-4 h-4 rounded border-sand text-saffron accent-saffron c
 
 export default function ApplyPage() {
   const { user, checkAuth } = useAuthStore();
+  const { t } = useLang();
   const router = useRouter();
   const [pageIndex, setPageIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -231,24 +234,15 @@ export default function ApplyPage() {
   const isUnder18 = dateOfBirth ? Math.floor((new Date().getTime() - new Date(dateOfBirth).getTime()) / 3.15576e+10) < 18 : false;
 
   const getFilteredCourses = () => {
-    let eligible = eligibleCourseTypes;
+    let eligible: string[] = eligibleCourseTypes;
     if (isNewSystemUser) {
-      if (!lastCourseEndDate) {
-        eligible = ["10-day"];
-      } else {
-        const timeDiff = new Date().getTime() - new Date(lastCourseEndDate).getTime();
-        const daysSince = Math.floor(timeDiff / (1000 * 3600 * 24));
-        const hasWaited = daysSince >= 10;
-        if (!hasWaited) {
-          eligible = ["Dhamma Sewa"];
-        } else {
-          eligible = ["10-day", "Dhamma Sewa"];
-          const count10 = parseInt(manual10DayCount) || 0;
-          const count20 = parseInt(manual20DayCount) || 0;
-          if (count10 >= 5) eligible.push("20-day");
-          if (count10 >= 6 && count20 >= 1) eligible.push("30-day");
-        }
-      }
+      // Use the shared rule engine so client and server can never disagree.
+      eligible = computeEligibility({
+        completed10DayCount: parseInt(manual10DayCount) || 0,
+        completed20DayCount: parseInt(manual20DayCount) || 0,
+        completed30DayCount: parseInt(manual30DayCount) || 0,
+        lastCompletionDate: lastCourseEndDate ? new Date(lastCourseEndDate) : null,
+      }).eligibleCourses;
     }
     return availableCourses.filter(c => eligible.includes(c.courseType));
   };
@@ -256,23 +250,23 @@ export default function ApplyPage() {
   const getPages = () => {
     if (isNewSystemUser) {
       return [
-        { id: "history", icon: Calendar, label: "History" },
-        { id: "course", icon: ClipboardList, label: "Course" },
-        { id: "identity", icon: User, label: "Identity" },
-        { id: "medical", icon: HeartPulse, label: "Health" },
-        { id: "family", icon: Users, label: "Family" },
-        { id: "practice", icon: BookOpen, label: "Practice" },
-        { id: "summary", icon: ClipboardList, label: "Summary" },
+        { id: "history", icon: Calendar, label: t("apply.step.history") },
+        { id: "course", icon: ClipboardList, label: t("apply.step.course") },
+        { id: "identity", icon: User, label: t("apply.step.identity") },
+        { id: "medical", icon: HeartPulse, label: t("apply.step.medical") },
+        { id: "family", icon: Users, label: t("apply.step.family") },
+        { id: "practice", icon: BookOpen, label: t("apply.step.practice") },
+        { id: "summary", icon: ClipboardList, label: t("apply.step.summary") },
       ];
     }
     return [
-      { id: "course", icon: ClipboardList, label: "Course" },
-      { id: "identity", icon: User, label: "Identity" },
-      { id: "medical", icon: HeartPulse, label: "Health" },
-      { id: "history", icon: Calendar, label: "History" },
-      { id: "family", icon: Users, label: "Family" },
-      { id: "practice", icon: BookOpen, label: "Practice" },
-      { id: "summary", icon: ClipboardList, label: "Summary" },
+      { id: "course", icon: ClipboardList, label: t("apply.step.course") },
+      { id: "identity", icon: User, label: t("apply.step.identity") },
+      { id: "medical", icon: HeartPulse, label: t("apply.step.medical") },
+      { id: "history", icon: Calendar, label: t("apply.step.history") },
+      { id: "family", icon: Users, label: t("apply.step.family") },
+      { id: "practice", icon: BookOpen, label: t("apply.step.practice") },
+      { id: "summary", icon: ClipboardList, label: t("apply.step.summary") },
     ];
   };
 
@@ -284,52 +278,52 @@ export default function ApplyPage() {
     
     if (currentPageId === "history") {
       if (lastCourseEndDate && new Date(lastCourseEndDate) > new Date()) {
-        setSubmitError("Last course end date cannot be in the future.");
+        setSubmitError(t("apply.err.futureDate"));
         return;
       }
-      
+
       const count10 = parseInt(manual10DayCount) || 0;
       const count20 = parseInt(manual20DayCount) || 0;
       const count30 = parseInt(manual30DayCount) || 0;
       const hasCompletedCourses = !isNewSystemUser || (count10 + count20 + count30) > 0 || !!lastCourseEndDate;
 
       if (hasCompletedCourses && !previousTeacherId) {
-        setSubmitError("Selecting your previous teacher is required.");
+        setSubmitError(t("apply.err.prevTeacher"));
         return;
       }
     } else if (currentPageId === "course") {
       if (!selectedCourseId) {
-        setSubmitError("Please select a course to continue.");
+        setSubmitError(t("apply.err.selectCourse"));
         return;
       }
     } else if (currentPageId === "identity") {
       if (!firstName.trim() || !lastName.trim() || !dateOfBirth || !gender || !nationality || !passportOrNIC.trim() || !address.trim() || !city.trim() || !country.trim() || !phoneNumber.trim() || !email.trim() || !emergencyContact.trim() || !emergencyPhone.trim()) {
-        setSubmitError("Please fill out all required fields on this page.");
+        setSubmitError(t("apply.err.fillFields"));
         return;
       }
-      
+
       const age = dateOfBirth ? Math.floor((new Date().getTime() - new Date(dateOfBirth).getTime()) / 3.15576e+10) : 0;
       if (age < 18 || age > 80) {
-        setSubmitError("Applicant must be between 18 and 80 years of age to apply.");
+        setSubmitError(t("apply.err.age"));
         return;
       }
 
       if (!validatePhone(phoneNumber)) {
-        setSubmitError("Please enter a valid phone number.");
+        setSubmitError(t("apply.err.phone"));
         return;
       }
       if (!validatePhone(emergencyPhone)) {
-        setSubmitError("Please enter a valid emergency phone number.");
+        setSubmitError(t("apply.err.emergencyPhone"));
         return;
       }
     } else if (currentPageId === "family") {
       if (!nextOfKinName.trim() || !nextOfKinRelationship.trim() || !nextOfKinContact.trim()) {
-        setSubmitError("Please provide next of kin details.");
+        setSubmitError(t("apply.err.kin"));
         return;
       }
     } else if (currentPageId === "practice") {
       if (!disciplineDeclaration || !finalInstructions) {
-        setSubmitError("You must accept the declarations to proceed.");
+        setSubmitError(t("apply.err.declarations"));
         return;
       }
     }
@@ -406,9 +400,9 @@ export default function ApplyPage() {
         body: JSON.stringify({ id: savedId, pdfDownloaded: true }),
       });
     } else {
-      setSubmitError("Failed to save draft before generating PDF.");
+      setSubmitError(t("apply.err.savePdf"));
     }
-    
+
     setSubmitting(false);
   };
 
@@ -418,7 +412,7 @@ export default function ApplyPage() {
 
     const savedId = await saveDraft();
     if (!savedId) {
-      setSubmitError("Failed to submit application.");
+      setSubmitError(t("apply.err.submit"));
       setSubmitting(false);
       return;
     }
@@ -435,12 +429,12 @@ export default function ApplyPage() {
 
       if (!res.ok) {
         const data = await res.json();
-        setSubmitError(data.error || "Submission failed");
+        setSubmitError(data.error || t("apply.err.submit"));
       } else {
         setSubmitSuccess(true);
       }
     } catch {
-      setSubmitError("Network error. Please try again.");
+      setSubmitError(t("apply.err.network"));
     }
 
     setSubmitting(false);
@@ -462,16 +456,17 @@ export default function ApplyPage() {
             <div className="w-16 h-16 rounded-full bg-saffron/20 flex items-center justify-center mx-auto mb-6">
               <Check size={32} className="text-saffron" />
             </div>
-            <h2 className="font-serif text-2xl font-bold text-foreground mb-3 lining-nums">Application Submitted</h2>
+            <h2 className="font-serif text-2xl font-bold text-foreground mb-3 lining-nums">{t("apply.successTitle")}</h2>
             <p className="text-warm-gray mb-2">
-              Your application has been received and is currently under review by the Dhamma team.
+              {t("apply.successBody")}
             </p>
-            <p className="text-sm text-saffron-dark mb-8">An SMS notification has been sent to your phone.</p>
+            <p className="text-sm text-saffron-dark mb-8">{t("apply.successSms")}</p>
             <button
               onClick={() => router.push("/dashboard")}
+              title={t("tt.dashboard")}
               className="px-8 py-3 rounded-xl bg-saffron text-cream font-medium text-sm hover:bg-saffron-dark transition-all duration-500"
             >
-              Go to Dashboard
+              {t("apply.successGoDash")}
             </button>
           </motion.div>
         </div>
@@ -526,26 +521,26 @@ export default function ApplyPage() {
             {currentPageId === "history" && (
               <div className="space-y-6">
                 <div>
-                  <h2 className="font-serif text-xl font-bold text-foreground mb-1 lining-nums">Course History</h2>
+                  <h2 className="font-serif text-xl font-bold text-foreground mb-1 lining-nums">{t("apply.history.title")}</h2>
                   <p className="text-sm text-warm-gray">
                     {isNewSystemUser
-                      ? "As a new user to our system, please provide your past course counts to determine eligibility."
-                      : "Please confirm details of the last course you attended."}
+                      ? t("apply.history.subNew")
+                      : t("apply.history.subReturning")}
                   </p>
                 </div>
 
                 {isNewSystemUser && (
                   <div className="grid sm:grid-cols-3 gap-4">
                     <div>
-                      <label className={labelClass}>10-Day Courses</label>
+                      <label className={labelClass}>{t("apply.history.c10")}</label>
                       <input type="number" value={manual10DayCount} onChange={(e) => setManual10DayCount(e.target.value)} className={inputClass} min="0" />
                     </div>
                     <div>
-                      <label className={labelClass}>20-Day Courses</label>
+                      <label className={labelClass}>{t("apply.history.c20")}</label>
                       <input type="number" value={manual20DayCount} onChange={(e) => setManual20DayCount(e.target.value)} className={inputClass} min="0" />
                     </div>
                     <div>
-                      <label className={labelClass}>30-Day Courses</label>
+                      <label className={labelClass}>{t("apply.history.c30")}</label>
                       <input type="number" value={manual30DayCount} onChange={(e) => setManual30DayCount(e.target.value)} className={inputClass} min="0" />
                     </div>
                   </div>
@@ -553,14 +548,14 @@ export default function ApplyPage() {
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass}>End Date of Last Course</label>
+                    <label className={labelClass}>{t("apply.history.lastEnd")}</label>
                     <input type="date" value={lastCourseEndDate} onChange={(e) => setLastCourseEndDate(e.target.value)} max={maxDate} className={inputClass} />
                   </div>
                   <div>
-                    <label className={labelClass}>Previous Teacher</label>
+                    <label className={labelClass}>{t("apply.history.prevTeacher")}</label>
                     <select value={previousTeacherId} onChange={(e) => setPreviousTeacherId(e.target.value)} className={inputClass}>
-                      <option value="">Select...</option>
-                      {teachers.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                      <option value="">{t("common.select")}</option>
+                      {teachers.map(tc => <option key={tc.id} value={tc.id}>{tc.name}</option>)}
                     </select>
                   </div>
                 </div>
@@ -571,35 +566,35 @@ export default function ApplyPage() {
             {currentPageId === "course" && (
               <div className="space-y-6">
                 <div>
-                  <h2 className="font-serif text-xl font-bold text-foreground mb-1 lining-nums">Course Selection</h2>
-                  <p className="text-sm text-warm-gray">Select an available course based on your eligibility.</p>
+                  <h2 className="font-serif text-xl font-bold text-foreground mb-1 lining-nums">{t("apply.course.title")}</h2>
+                  <p className="text-sm text-warm-gray">{t("apply.course.sub")}</p>
                 </div>
 
                 {!isNewSystemUser && waitingPeriodActive && (
                   <div className="bg-orange-50 border border-orange-200 rounded-xl p-5 text-center mb-6">
                     <AlertTriangle className="mx-auto text-orange-500 mb-3" size={32} />
-                    <h3 className="font-medium text-orange-800 mb-2">Waiting Period Active</h3>
+                    <h3 className="font-medium text-orange-800 mb-2">{t("apply.course.waitingTitle")}</h3>
                     <p className="text-sm text-orange-700">
-                      You recently completed a course. You are only eligible to apply for Dhamma Sewa for the next {daysUntilEligible} days.
+                      {t("apply.course.waitingBody", { days: daysUntilEligible })}
                     </p>
                   </div>
                 )}
 
                 {getFilteredCourses().length === 0 ? (
                   <div className="bg-blue-50 border border-blue-200 rounded-xl p-5 text-center">
-                    <h3 className="font-medium text-blue-800 mb-2">No Eligible Courses Available</h3>
+                    <h3 className="font-medium text-blue-800 mb-2">{t("apply.course.noneTitle")}</h3>
                     <p className="text-sm text-blue-700">
-                      There are currently no courses scheduled that match your eligibility criteria. Please check back later.
+                      {t("apply.course.noneBody")}
                     </p>
                   </div>
                 ) : (
                   <div>
-                    <label className={labelClass}>Select Course</label>
-                    <select value={selectedCourseId} onChange={(e) => setSelectedCourseId(e.target.value)} className={inputClass}>
-                      <option value="">Select a course...</option>
+                    <label className={labelClass}>{t("apply.course.selectLabel")}</label>
+                    <select value={selectedCourseId} onChange={(e) => setSelectedCourseId(e.target.value)} title={t("tt.selectCourse")} className={inputClass}>
+                      <option value="">{t("apply.course.selectPlaceholder")}</option>
                       {getFilteredCourses().map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.courseType} at {c.centerName} ({c.startDate} to {c.endDate}) - {c.capacity - c.enrolled} spots left
+                          {t(`course.${c.courseType}`)} @ {c.centerName} ({c.startDate} → {c.endDate}) — {t("apply.course.spotsLeft", { spots: c.capacity - c.enrolled })}
                         </option>
                       ))}
                     </select>
@@ -612,108 +607,108 @@ export default function ApplyPage() {
             {currentPageId === "identity" && (
               <div className="space-y-6">
                 <div>
-                  <h2 className="font-serif text-xl font-bold text-foreground mb-1 lining-nums">Personal Identity</h2>
-                  <p className="text-sm text-warm-gray">Verify your profile details and provide emergency contacts.</p>
+                  <h2 className="font-serif text-xl font-bold text-foreground mb-1 lining-nums">{t("apply.identity.title")}</h2>
+                  <p className="text-sm text-warm-gray">{t("apply.identity.sub")}</p>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass}>First Name</label>
-                    <input type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} className={inputClass} placeholder="First name" />
+                    <label className={labelClass}>{t("apply.identity.firstName")}</label>
+                    <input type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} className={inputClass} placeholder={t("apply.identity.firstNamePlaceholder")} />
                   </div>
                   <div>
-                    <label className={labelClass}>Last Name</label>
-                    <input type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} className={inputClass} placeholder="Last name" />
+                    <label className={labelClass}>{t("apply.identity.lastName")}</label>
+                    <input type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} className={inputClass} placeholder={t("apply.identity.lastNamePlaceholder")} />
                   </div>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass}>Date of Birth</label>
+                    <label className={labelClass}>{t("apply.identity.dob")}</label>
                     <div className="flex gap-2">
                       <input type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} max={maxDate} className={inputClass} />
                       {dateOfBirth && (
                         <div className={`flex items-center px-4 rounded-xl border text-sm whitespace-nowrap ${isUnder18 ? 'bg-red-50 border-red-200 text-red-600' : 'border-sand bg-cream/50 text-warm-gray'}`}>
-                          {Math.floor((new Date().getTime() - new Date(dateOfBirth).getTime()) / 3.15576e+10)} yrs
+                          {t("apply.identity.yrs", { age: Math.floor((new Date().getTime() - new Date(dateOfBirth).getTime()) / 3.15576e+10) })}
                         </div>
                       )}
                     </div>
                   </div>
                   <div>
-                    <label className={labelClass}>Gender</label>
+                    <label className={labelClass}>{t("apply.identity.gender")}</label>
                     <select value={gender} onChange={(e) => setGender(e.target.value)} className={inputClass}>
-                      <option value="">Select...</option>
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                      <option value="Other">Other</option>
+                      <option value="">{t("common.select")}</option>
+                      <option value="Male">{t("apply.identity.male")}</option>
+                      <option value="Female">{t("apply.identity.female")}</option>
+                      <option value="Other">{t("apply.identity.otherGender")}</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass}>Nationality</label>
-                    <input type="text" value={nationality} onChange={(e) => setNationality(e.target.value)} className={inputClass} placeholder="e.g. Sri Lankan" />
+                    <label className={labelClass}>{t("apply.identity.nationality")}</label>
+                    <input type="text" value={nationality} onChange={(e) => setNationality(e.target.value)} className={inputClass} placeholder={t("apply.identity.nationalityPlaceholder")} />
                   </div>
                   <div>
-                    <label className={labelClass}>Passport / NIC Number</label>
-                    <input type="text" value={passportOrNIC} onChange={(e) => setPassportOrNIC(e.target.value)} className={inputClass} placeholder="ID number" />
+                    <label className={labelClass}>{t("apply.identity.idNumber")}</label>
+                    <input type="text" value={passportOrNIC} onChange={(e) => setPassportOrNIC(e.target.value)} className={inputClass} placeholder={t("apply.identity.idPlaceholder")} />
                   </div>
                 </div>
 
                 <div>
-                  <label className={labelClass}>Address</label>
-                  <textarea value={address} onChange={(e) => setAddress(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder="Your full address" />
+                  <label className={labelClass}>{t("apply.identity.address")}</label>
+                  <textarea value={address} onChange={(e) => setAddress(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder={t("apply.identity.addressPlaceholder")} />
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass}>City</label>
-                    <input type="text" value={city} onChange={(e) => setCity(e.target.value)} className={inputClass} placeholder="City" />
+                    <label className={labelClass}>{t("apply.identity.city")}</label>
+                    <input type="text" value={city} onChange={(e) => setCity(e.target.value)} className={inputClass} placeholder={t("apply.identity.cityPlaceholder")} />
                   </div>
                   <div>
-                    <label className={labelClass}>Country</label>
+                    <label className={labelClass}>{t("apply.identity.country")}</label>
                     <input type="text" value={country} onChange={(e) => setCountry(e.target.value)} className={inputClass} />
                   </div>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <PhoneInput
-                    label="Phone Number"
+                    label={t("apply.identity.phone")}
                     value={phoneNumber}
                     onChange={setPhoneNumber}
                     required
                   />
                   <div>
-                    <label className={labelClass}>Email</label>
-                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} placeholder="your@email.com" />
+                    <label className={labelClass}>{t("apply.identity.email")}</label>
+                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} placeholder={t("apply.identity.emailPlaceholder")} />
                   </div>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass}>Languages Spoken</label>
-                    <input type="text" value={languagesSpoken} onChange={(e) => setLanguagesSpoken(e.target.value)} className={inputClass} placeholder="e.g. English, Sinhala" />
+                    <label className={labelClass}>{t("apply.identity.languages")}</label>
+                    <input type="text" value={languagesSpoken} onChange={(e) => setLanguagesSpoken(e.target.value)} className={inputClass} placeholder={t("apply.identity.languagesPlaceholder")} />
                   </div>
                   <div>
-                    <label className={labelClass}>Education Level</label>
+                    <label className={labelClass}>{t("apply.identity.education")}</label>
                     <select value={educationLevel} onChange={(e) => setEducationLevel(e.target.value)} className={inputClass}>
-                      <option value="">Select...</option>
-                      <option value="O/L">O/L</option>
-                      <option value="A/L">A/L</option>
-                      <option value="Undergraduate">Undergraduate</option>
-                      <option value="Completed degree">Completed degree</option>
+                      <option value="">{t("common.select")}</option>
+                      <option value="O/L">{t("edu.O/L")}</option>
+                      <option value="A/L">{t("edu.A/L")}</option>
+                      <option value="Undergraduate">{t("edu.Undergraduate")}</option>
+                      <option value="Completed degree">{t("edu.Completed degree")}</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass}>Emergency Contact Name</label>
-                    <input type="text" value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} className={inputClass} placeholder="Contact name" />
+                    <label className={labelClass}>{t("apply.identity.emergencyName")}</label>
+                    <input type="text" value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} className={inputClass} placeholder={t("apply.identity.emergencyNamePlaceholder")} />
                   </div>
                   <PhoneInput
-                    label="Emergency Contact Phone"
+                    label={t("apply.identity.emergencyPhone")}
                     value={emergencyPhone}
                     onChange={setEmergencyPhone}
                     required
@@ -723,29 +718,29 @@ export default function ApplyPage() {
                 {gender === "Female" && (
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className={labelClass}>Pregnancy Status</label>
+                      <label className={labelClass}>{t("apply.identity.pregnancyStatus")}</label>
                       <select value={pregnancyStatus} onChange={(e) => setPregnancyStatus(e.target.value)} className={inputClass}>
-                        <option value="N/A">Not Applicable</option>
-                        <option value="Not Pregnant">Not Pregnant</option>
-                        <option value="Pregnant">Pregnant</option>
+                        <option value="N/A">{t("apply.identity.pregNA")}</option>
+                        <option value="Not Pregnant">{t("apply.identity.pregNot")}</option>
+                        <option value="Pregnant">{t("apply.identity.pregYes")}</option>
                       </select>
                     </div>
                     {pregnancyStatus === "Pregnant" && (
                       <div>
-                        <label className={labelClass}>How far along? (Months)</label>
-                        <input type="text" value={pregnancyMonths} onChange={(e) => setPregnancyMonths(e.target.value)} className={inputClass} placeholder="e.g. 5 months" />
+                        <label className={labelClass}>{t("apply.identity.pregMonths")}</label>
+                        <input type="text" value={pregnancyMonths} onChange={(e) => setPregnancyMonths(e.target.value)} className={inputClass} placeholder={t("apply.identity.pregMonthsPlaceholder")} />
                       </div>
                     )}
                   </div>
                 )}
-                
+
                 <div>
-                  <label className={labelClass}>Sinhala Proficiency</label>
+                  <label className={labelClass}>{t("apply.identity.sinhala")}</label>
                   <select value={sinhalaProficiency} onChange={(e) => setSinhalaProficiency(e.target.value)} className={inputClass}>
-                    <option value="NONE">None</option>
-                    <option value="BASIC">Basic</option>
-                    <option value="CONVERSATIONAL">Conversational</option>
-                    <option value="FLUENT">Fluent</option>
+                    <option value="NONE">{t("apply.sinhala.NONE")}</option>
+                    <option value="BASIC">{t("apply.sinhala.BASIC")}</option>
+                    <option value="CONVERSATIONAL">{t("apply.sinhala.CONVERSATIONAL")}</option>
+                    <option value="FLUENT">{t("apply.sinhala.FLUENT")}</option>
                   </select>
                 </div>
               </div>
@@ -755,42 +750,42 @@ export default function ApplyPage() {
             {currentPageId === "medical" && (
               <div className="space-y-6">
                 <div>
-                  <h2 className="font-serif text-xl font-bold text-foreground mb-1 lining-nums">Medical Info</h2>
-                  <p className="text-sm text-warm-gray">This information helps us ensure your safety during the course.</p>
+                  <h2 className="font-serif text-xl font-bold text-foreground mb-1 lining-nums">{t("apply.medical.title")}</h2>
+                  <p className="text-sm text-warm-gray">{t("apply.medical.sub")}</p>
                 </div>
 
                 <div className="bg-cream-dark/50 rounded-xl p-5">
-                  <h3 className="text-sm font-medium text-foreground mb-4">Physical Conditions</h3>
+                  <h3 className="text-sm font-medium text-foreground mb-4">{t("apply.medical.physical")}</h3>
                   <div className="grid sm:grid-cols-2 gap-3 mb-6">
                     {[
-                      { label: "Diabetes", state: hasDiabetes, setter: setHasDiabetes },
-                      { label: "Heart Condition", state: hasHeartCondition, setter: setHasHeartCondition },
-                      { label: "Epilepsy", state: hasEpilepsy, setter: setHasEpilepsy },
-                      { label: "Asthma", state: hasAsthma, setter: setHasAsthma },
-                      { label: "Back Problems", state: hasBackProblems, setter: setHasBackProblems },
-                      { label: "High Blood Pressure", state: hasHighBloodPressure, setter: setHasHighBloodPressure },
-                      { label: "Hepatitis", state: hasHepatitis, setter: setHasHepatitis },
-                      { label: "Tuberculosis", state: hasTuberculosis, setter: setHasTuberculosis },
-                      { label: "Typhoid", state: hasTyphoid, setter: setHasTyphoid },
-                      { label: "Other Infectious", state: hasOtherInfectious, setter: setHasOtherInfectious },
+                      { key: "apply.medical.diabetes", state: hasDiabetes, setter: setHasDiabetes },
+                      { key: "apply.medical.heart", state: hasHeartCondition, setter: setHasHeartCondition },
+                      { key: "apply.medical.epilepsy", state: hasEpilepsy, setter: setHasEpilepsy },
+                      { key: "apply.medical.asthma", state: hasAsthma, setter: setHasAsthma },
+                      { key: "apply.medical.back", state: hasBackProblems, setter: setHasBackProblems },
+                      { key: "apply.medical.bp", state: hasHighBloodPressure, setter: setHasHighBloodPressure },
+                      { key: "apply.medical.hepatitis", state: hasHepatitis, setter: setHasHepatitis },
+                      { key: "apply.medical.tb", state: hasTuberculosis, setter: setHasTuberculosis },
+                      { key: "apply.medical.typhoid", state: hasTyphoid, setter: setHasTyphoid },
+                      { key: "apply.medical.otherInfectious", state: hasOtherInfectious, setter: setHasOtherInfectious },
                     ].map((item) => (
-                      <label key={item.label} className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white/50 transition-colors">
+                      <label key={item.key} className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white/50 transition-colors">
                         <input type="checkbox" checked={item.state} onChange={(e) => item.setter(e.target.checked)} className={checkboxClass} />
-                        <span className="text-sm text-foreground">{item.label}</span>
+                        <span className="text-sm text-foreground">{t(item.key)}</span>
                       </label>
                     ))}
                   </div>
 
-                  <h3 className="text-sm font-medium text-foreground mb-4 border-t border-sand/50 pt-4">Mental Conditions</h3>
+                  <h3 className="text-sm font-medium text-foreground mb-4 border-t border-sand/50 pt-4">{t("apply.medical.mental")}</h3>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {[
-                      { label: "Depression", state: hasDepression, setter: setHasDepression },
-                      { label: "Anxiety Disorder", state: hasAnxiety, setter: setHasAnxiety },
-                      { label: "Schizophrenia", state: hasSchizophrenia, setter: setHasSchizophrenia },
+                      { key: "apply.medical.depression", state: hasDepression, setter: setHasDepression },
+                      { key: "apply.medical.anxiety", state: hasAnxiety, setter: setHasAnxiety },
+                      { key: "apply.medical.schizophrenia", state: hasSchizophrenia, setter: setHasSchizophrenia },
                     ].map((item) => (
-                      <label key={item.label} className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white/50 transition-colors">
+                      <label key={item.key} className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white/50 transition-colors">
                         <input type="checkbox" checked={item.state} onChange={(e) => item.setter(e.target.checked)} className={checkboxClass} />
-                        <span className="text-sm text-foreground">{item.label}</span>
+                        <span className="text-sm text-foreground">{t(item.key)}</span>
                       </label>
                     ))}
                   </div>
@@ -799,29 +794,29 @@ export default function ApplyPage() {
                 <div className="bg-cream-dark/50 rounded-xl p-5 border border-sand/50">
                   <label className="flex items-center gap-3 cursor-pointer mb-3">
                     <input type="checkbox" checked={usesDrugs} onChange={(e) => setUsesDrugs(e.target.checked)} className={checkboxClass} />
-                    <span className="text-sm font-medium text-foreground">Are you using any drugs like heroin, barbiturates, cocaine, cannabis?</span>
+                    <span className="text-sm font-medium text-foreground">{t("apply.medical.drugsQ")}</span>
                   </label>
                   {usesDrugs && (
                     <div className="mt-4">
-                      <label className={labelClass}>Please provide details</label>
-                      <textarea value={drugDetails} onChange={(e) => setDrugDetails(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder="Types, frequency, duration..." />
+                      <label className={labelClass}>{t("apply.medical.drugsDetails")}</label>
+                      <textarea value={drugDetails} onChange={(e) => setDrugDetails(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder={t("apply.medical.drugsPlaceholder")} />
                     </div>
                   )}
                 </div>
 
                 <div>
-                  <label className={labelClass}>Other Medical Conditions</label>
-                  <textarea value={otherConditions} onChange={(e) => setOtherConditions(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder="Please describe any other conditions..." />
+                  <label className={labelClass}>{t("apply.medical.otherConditions")}</label>
+                  <textarea value={otherConditions} onChange={(e) => setOtherConditions(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder={t("apply.medical.otherPlaceholder")} />
                 </div>
 
                 <div>
-                  <label className={labelClass}>Current Medications</label>
-                  <textarea value={currentMedications} onChange={(e) => setCurrentMedications(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder="List any medications you are currently taking..." />
+                  <label className={labelClass}>{t("apply.medical.medications")}</label>
+                  <textarea value={currentMedications} onChange={(e) => setCurrentMedications(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder={t("apply.medical.medicationsPlaceholder")} />
                 </div>
 
                 <div>
-                  <label className={labelClass}>Dietary Requirements</label>
-                  <input type="text" value={dietaryRequirements} onChange={(e) => setDietaryRequirements(e.target.value)} className={inputClass} placeholder="e.g. Vegetarian, Vegan, Allergies..." />
+                  <label className={labelClass}>{t("apply.medical.dietary")}</label>
+                  <input type="text" value={dietaryRequirements} onChange={(e) => setDietaryRequirements(e.target.value)} className={inputClass} placeholder={t("apply.medical.dietaryPlaceholder")} />
                 </div>
               </div>
             )}
@@ -830,71 +825,71 @@ export default function ApplyPage() {
             {currentPageId === "family" && (
               <div className="space-y-6">
                 <div>
-                  <h2 className="font-serif text-xl font-bold text-foreground mb-1 lining-nums">Family Info</h2>
-                  <p className="text-sm text-warm-gray">Tell us about your family background.</p>
+                  <h2 className="font-serif text-xl font-bold text-foreground mb-1 lining-nums">{t("apply.family.title")}</h2>
+                  <p className="text-sm text-warm-gray">{t("apply.family.sub")}</p>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass}>Marital Status</label>
+                    <label className={labelClass}>{t("apply.family.marital")}</label>
                     <select value={maritalStatus} onChange={(e) => setMaritalStatus(e.target.value)} className={inputClass}>
-                      <option value="">Select...</option>
-                      <option value="Single">Single</option>
-                      <option value="Married">Married</option>
-                      <option value="Divorced">Divorced</option>
-                      <option value="Widowed">Widowed</option>
+                      <option value="">{t("common.select")}</option>
+                      <option value="Single">{t("apply.family.single")}</option>
+                      <option value="Married">{t("apply.family.married")}</option>
+                      <option value="Divorced">{t("apply.family.divorced")}</option>
+                      <option value="Widowed">{t("apply.family.widowed")}</option>
                     </select>
                   </div>
                   <div>
-                    <label className={labelClass}>Number of Dependents</label>
+                    <label className={labelClass}>{t("apply.family.dependents")}</label>
                     <input type="number" value={dependentsCount} onChange={(e) => setDependentsCount(e.target.value)} className={inputClass} min="0" />
                   </div>
                 </div>
 
                 {maritalStatus === "Married" && (
                   <div>
-                    <label className={labelClass}>Spouse / Partner Name</label>
-                    <input type="text" value={spouseName} onChange={(e) => setSpouseName(e.target.value)} className={inputClass} placeholder="Spouse name" />
+                    <label className={labelClass}>{t("apply.family.spouse")}</label>
+                    <input type="text" value={spouseName} onChange={(e) => setSpouseName(e.target.value)} className={inputClass} placeholder={t("apply.family.spousePlaceholder")} />
                   </div>
                 )}
 
                 <div className="bg-cream-dark/50 rounded-xl p-5">
-                  <h3 className="text-sm font-medium text-foreground mb-4">Next of Kin Details</h3>
+                  <h3 className="text-sm font-medium text-foreground mb-4">{t("apply.family.kinDetails")}</h3>
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className={labelClass}>Name</label>
-                      <input type="text" value={nextOfKinName} onChange={(e) => setNextOfKinName(e.target.value)} className={inputClass} placeholder="Full name" />
+                      <label className={labelClass}>{t("apply.family.kinName")}</label>
+                      <input type="text" value={nextOfKinName} onChange={(e) => setNextOfKinName(e.target.value)} className={inputClass} placeholder={t("apply.family.kinNamePlaceholder")} />
                     </div>
                     <div>
-                      <label className={labelClass}>Relationship</label>
-                      <input type="text" value={nextOfKinRelationship} onChange={(e) => setNextOfKinRelationship(e.target.value)} className={inputClass} placeholder="e.g. Mother, Brother" />
+                      <label className={labelClass}>{t("apply.family.kinRelationship")}</label>
+                      <input type="text" value={nextOfKinRelationship} onChange={(e) => setNextOfKinRelationship(e.target.value)} className={inputClass} placeholder={t("apply.family.kinRelationshipPlaceholder")} />
                     </div>
                   </div>
                   <div className="mt-4">
-                    <label className={labelClass}>Contact Number</label>
-                    <input type="text" value={nextOfKinContact} onChange={(e) => setNextOfKinContact(e.target.value)} className={inputClass} placeholder="+123..." />
+                    <label className={labelClass}>{t("apply.family.kinContact")}</label>
+                    <input type="text" value={nextOfKinContact} onChange={(e) => setNextOfKinContact(e.target.value)} className={inputClass} placeholder="+94..." />
                   </div>
                 </div>
 
                 <label className="flex items-center gap-3 cursor-pointer">
                   <input type="checkbox" checked={familyAware} onChange={(e) => setFamilyAware(e.target.checked)} className={checkboxClass} />
-                  <span className="text-sm text-foreground">My family is aware of my attendance at this course</span>
+                  <span className="text-sm text-foreground">{t("apply.family.aware")}</span>
                 </label>
 
                 <div>
-                  <label className={labelClass}>Relevant Family Health History</label>
-                  <textarea value={familyHealthHistory} onChange={(e) => setFamilyHealthHistory(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder="Any hereditary conditions?" />
+                  <label className={labelClass}>{t("apply.family.health")}</label>
+                  <textarea value={familyHealthHistory} onChange={(e) => setFamilyHealthHistory(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder={t("apply.family.healthPlaceholder")} />
                 </div>
-                
+
                 <div className="bg-saffron/5 rounded-xl p-5 border border-saffron/10">
                   <label className="flex items-center gap-3 cursor-pointer mb-3">
                     <input type="checkbox" checked={familyInvolved} onChange={(e) => setFamilyInvolved(e.target.checked)} className={checkboxClass} />
-                    <span className="text-sm font-medium text-foreground">Are husband/wife or other family members involved in this program?</span>
+                    <span className="text-sm font-medium text-foreground">{t("apply.family.involvedQ")}</span>
                   </label>
                   {familyInvolved && (
                     <div>
-                      <label className={labelClass}>Name of the person</label>
-                      <input type="text" value={familyMemberName} onChange={(e) => setFamilyMemberName(e.target.value)} className={inputClass} placeholder="Family member's name" />
+                      <label className={labelClass}>{t("apply.family.memberName")}</label>
+                      <input type="text" value={familyMemberName} onChange={(e) => setFamilyMemberName(e.target.value)} className={inputClass} placeholder={t("apply.family.memberNamePlaceholder")} />
                     </div>
                   )}
                 </div>
@@ -905,82 +900,82 @@ export default function ApplyPage() {
             {currentPageId === "practice" && (
               <div className="space-y-6">
                 <div>
-                  <h2 className="font-serif text-xl font-bold text-foreground mb-1 lining-nums">Occupational & Practice Info</h2>
-                  <p className="text-sm text-warm-gray">Your occupation, practice history, and declarations.</p>
+                  <h2 className="font-serif text-xl font-bold text-foreground mb-1 lining-nums">{t("apply.practice.title")}</h2>
+                  <p className="text-sm text-warm-gray">{t("apply.practice.sub")}</p>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass}>Occupation / Job Title</label>
-                    <input type="text" value={occupation} onChange={(e) => setOccupation(e.target.value)} className={inputClass} placeholder="Your occupation" />
+                    <label className={labelClass}>{t("apply.practice.occupation")}</label>
+                    <input type="text" value={occupation} onChange={(e) => setOccupation(e.target.value)} className={inputClass} placeholder={t("apply.practice.occupationPlaceholder")} />
                   </div>
                   <div>
-                    <label className={labelClass}>Employer / Organization</label>
-                    <input type="text" value={employer} onChange={(e) => setEmployer(e.target.value)} className={inputClass} placeholder="Employer name" />
+                    <label className={labelClass}>{t("apply.practice.employer")}</label>
+                    <input type="text" value={employer} onChange={(e) => setEmployer(e.target.value)} className={inputClass} placeholder={t("apply.practice.employerPlaceholder")} />
                   </div>
                 </div>
 
                 <div>
-                  <label className={labelClass}>Employer Contact (for emergency use)</label>
-                  <input type="text" value={employerContact} onChange={(e) => setEmployerContact(e.target.value)} className={inputClass} placeholder="HR or Manager contact" />
+                  <label className={labelClass}>{t("apply.practice.employerContact")}</label>
+                  <input type="text" value={employerContact} onChange={(e) => setEmployerContact(e.target.value)} className={inputClass} placeholder={t("apply.practice.employerContactPlaceholder")} />
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass}>Reason for attending</label>
-                    <textarea value={reasonForAttending} onChange={(e) => setReasonForAttending(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder="Why do you wish to attend?" />
+                    <label className={labelClass}>{t("apply.practice.reason")}</label>
+                    <textarea value={reasonForAttending} onChange={(e) => setReasonForAttending(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder={t("apply.practice.reasonPlaceholder")} />
                   </div>
                   <div>
-                    <label className={labelClass}>Special Requests</label>
-                    <textarea value={specialRequests} onChange={(e) => setSpecialRequests(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder="Any accessibility needs?" />
+                    <label className={labelClass}>{t("apply.practice.special")}</label>
+                    <textarea value={specialRequests} onChange={(e) => setSpecialRequests(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder={t("apply.practice.specialPlaceholder")} />
                   </div>
                 </div>
 
                 <div className="bg-cream-dark/50 rounded-xl p-5 border border-sand/50">
-                  <h3 className="text-sm font-medium text-foreground mb-4">Meditation Practice</h3>
-                  
+                  <h3 className="text-sm font-medium text-foreground mb-4">{t("apply.practice.meditation")}</h3>
+
                   <label className="flex items-center gap-3 cursor-pointer mb-3">
                     <input type="checkbox" checked={dailyPractice} onChange={(e) => setDailyPractice(e.target.checked)} className={checkboxClass} />
-                    <span className="text-sm font-medium text-foreground">Do you practice daily?</span>
+                    <span className="text-sm font-medium text-foreground">{t("apply.practice.dailyQ")}</span>
                   </label>
-                  
+
                   {dailyPractice && (
                     <div className="mb-4">
-                      <label className={labelClass}>Hours per day</label>
+                      <label className={labelClass}>{t("apply.practice.hours")}</label>
                       <input type="number" value={practiceHoursPerDay} onChange={(e) => setPracticeHoursPerDay(e.target.value)} className={inputClass} min="0" step="0.5" />
                     </div>
                   )}
 
                   <label className="flex items-center gap-3 cursor-pointer mb-4">
                     <input type="checkbox" checked={followsFivePrecepts} onChange={(e) => setFollowsFivePrecepts(e.target.checked)} className={checkboxClass} />
-                    <span className="text-sm font-medium text-foreground">Do you follow the Five Precepts?</span>
+                    <span className="text-sm font-medium text-foreground">{t("apply.practice.preceptsQ")}</span>
                   </label>
 
                   <div className="grid gap-4">
                     <div>
-                      <label className={labelClass}>Practice Details</label>
-                      <textarea value={practiceDetails} onChange={(e) => setPracticeDetails(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder="Describe your current practice..." />
+                      <label className={labelClass}>{t("apply.practice.details")}</label>
+                      <textarea value={practiceDetails} onChange={(e) => setPracticeDetails(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder={t("apply.practice.detailsPlaceholder")} />
                     </div>
                     <div>
-                      <label className={labelClass}>Past Meditation Practices</label>
-                      <textarea value={pastMeditationPractices} onChange={(e) => setPastMeditationPractices(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder="Any other techniques you have practiced?" />
+                      <label className={labelClass}>{t("apply.practice.past")}</label>
+                      <textarea value={pastMeditationPractices} onChange={(e) => setPastMeditationPractices(e.target.value)} className={inputClass + " resize-none"} rows={2} placeholder={t("apply.practice.pastPlaceholder")} />
                     </div>
                   </div>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass}>Referred By</label>
-                    <input type="text" value={referredByPerson} onChange={(e) => setReferredByPerson(e.target.value)} className={inputClass} placeholder="Name of person" />
+                    <label className={labelClass}>{t("apply.practice.referredBy")}</label>
+                    <input type="text" value={referredByPerson} onChange={(e) => setReferredByPerson(e.target.value)} className={inputClass} placeholder={t("apply.practice.referredByPlaceholder")} />
                   </div>
                   <div>
-                    <label className={labelClass}>How did you hear about us?</label>
-                    <input type="text" value={howHeardAboutUs} onChange={(e) => setHowHeardAboutUs(e.target.value)} className={inputClass} placeholder="e.g. Friend, Website" />
+                    <label className={labelClass}>{t("apply.practice.howHeard")}</label>
+                    <input type="text" value={howHeardAboutUs} onChange={(e) => setHowHeardAboutUs(e.target.value)} className={inputClass} placeholder={t("apply.practice.howHeardPlaceholder")} />
                   </div>
                 </div>
 
                 <div className="bg-saffron/5 rounded-xl p-5 border border-saffron/10 space-y-4">
-                  <h3 className="font-serif text-base font-semibold text-foreground">Declarations</h3>
+                  <h3 className="font-serif text-base font-semibold text-foreground">{t("apply.practice.declarations")}</h3>
                   <label className="flex items-center gap-3 cursor-pointer">
                     <input
                       type="checkbox"
@@ -988,7 +983,7 @@ export default function ApplyPage() {
                       onChange={(e) => setDisciplineDeclaration(e.target.checked)}
                       className={checkboxClass}
                     />
-                    <span className="text-sm text-foreground">I agree to observe the Code of Discipline and Five Precepts.</span>
+                    <span className="text-sm text-foreground">{t("apply.practice.decl1")}</span>
                   </label>
                   <label className="flex items-center gap-3 cursor-pointer">
                     <input
@@ -997,7 +992,7 @@ export default function ApplyPage() {
                       onChange={(e) => setFinalInstructions(e.target.checked)}
                       className={checkboxClass}
                     />
-                    <span className="text-sm text-foreground">I agree to abide by the course rules and remain for the full duration.</span>
+                    <span className="text-sm text-foreground">{t("apply.practice.decl2")}</span>
                   </label>
                 </div>
               </div>
@@ -1007,30 +1002,31 @@ export default function ApplyPage() {
             {currentPageId === "summary" && (
               <div className="space-y-6">
                 <div>
-                  <h2 className="font-serif text-xl font-bold text-foreground mb-1 lining-nums">Application Summary</h2>
-                  <p className="text-sm text-warm-gray">Review your details and submit.</p>
+                  <h2 className="font-serif text-xl font-bold text-foreground mb-1 lining-nums">{t("apply.summary.title")}</h2>
+                  <p className="text-sm text-warm-gray">{t("apply.summary.sub")}</p>
                 </div>
 
                 <div className="bg-cream-dark/50 rounded-xl p-5">
                   <div className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
-                    <p><span className="text-warm-gray">Name:</span> <span className="font-medium text-foreground">{firstName} {lastName}</span></p>
-                    <p><span className="text-warm-gray">ID:</span> <span className="font-medium text-foreground">{passportOrNIC}</span></p>
-                    <p><span className="text-warm-gray">Course:</span> <span className="font-medium text-foreground">
-                      {availableCourses.find(c => c.id === selectedCourseId)?.courseType || "Not selected"}
+                    <p><span className="text-warm-gray">{t("apply.summary.name")}</span> <span className="font-medium text-foreground">{firstName} {lastName}</span></p>
+                    <p><span className="text-warm-gray">{t("apply.summary.id")}</span> <span className="font-medium text-foreground">{passportOrNIC}</span></p>
+                    <p><span className="text-warm-gray">{t("apply.summary.course")}</span> <span className="font-medium text-foreground">
+                      {(() => { const c = availableCourses.find(c => c.id === selectedCourseId); return c ? t(`course.${c.courseType}`) : t("apply.summary.notSelected"); })()}
                     </span></p>
-                    <p><span className="text-warm-gray">Phone:</span> <span className="font-medium text-foreground">{phoneNumber}</span></p>
+                    <p><span className="text-warm-gray">{t("apply.summary.phone")}</span> <span className="font-medium text-foreground">{phoneNumber}</span></p>
                   </div>
                 </div>
 
                 <div className="flex flex-col gap-3">
                   <button
                     onClick={handleDownloadPdf}
+                    title={t("tt.downloadPdf")}
                     className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl border-2 border-saffron text-saffron font-medium hover:bg-saffron/5 transition-all duration-300 w-full"
                   >
                     <Download size={18} />
-                    Download PDF Copy
+                    {t("apply.summary.downloadPdf")}
                   </button>
-                  <p className="text-xs text-center text-warm-gray">You can download a PDF copy before submitting.</p>
+                  <p className="text-xs text-center text-warm-gray">{t("apply.summary.downloadHint")}</p>
                 </div>
               </div>
             )}
@@ -1050,18 +1046,20 @@ export default function ApplyPage() {
           <button
             onClick={() => setPageIndex(Math.max(0, pageIndex - 1))}
             disabled={pageIndex === 0}
+            title={t("tt.previous")}
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-sand text-warm-gray text-sm font-medium hover:bg-white/50 transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <ChevronLeft size={16} />
-            Previous
+            {t("common.previous")}
           </button>
 
           {pageIndex < PAGES.length - 1 ? (
             <button
               onClick={handleNextStep}
+              title={t("tt.next")}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-saffron text-cream text-sm font-medium hover:bg-saffron-dark transition-all duration-300 disabled:opacity-50"
             >
-              Next
+              {t("common.next")}
               <ChevronRight size={16} />
             </button>
           ) : (
@@ -1069,10 +1067,10 @@ export default function ApplyPage() {
               onClick={handleSubmit}
               disabled={submitting || !pdfDownloaded}
               className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-monk-red text-cream text-sm font-medium hover:bg-red-800 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-              title={!pdfDownloaded ? "Please download the PDF copy first" : ""}
+              title={!pdfDownloaded ? t("apply.submitTooltipPdf") : t("tt.submit")}
             >
               <Send size={16} />
-              {submitting ? "Submitting..." : "Submit Application"}
+              {submitting ? t("apply.submitting") : t("apply.submit")}
             </button>
           )}
         </div>

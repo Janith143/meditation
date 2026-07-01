@@ -1,76 +1,51 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   try {
+    // Seeding creates the initial ADMIN account, so it must never be openly callable.
+    // Require a secret token; if SEED_SECRET is unset, seeding is disabled entirely.
+    const configured = process.env.SEED_SECRET;
+    const provided = req.headers.get("x-seed-secret");
+    if (!configured || provided !== configured) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
+    // The initial admin is configurable via env so production doesn't rely on a
+    // publicly-known default phone number. Set these before seeding in production.
+    const adminId = process.env.SEED_ADMIN_ID || "ADMIN-1";
+    const adminPhone = process.env.SEED_ADMIN_PHONE || "+94771234567";
+    const adminName = process.env.SEED_ADMIN_NAME || "Dhamma Admin";
+
     await prisma.user.upsert({
-      where: { idPassportNumber: "ADMIN-1" },
+      where: { idPassportNumber: adminId },
       update: {},
       create: {
-        idPassportNumber: "ADMIN-1",
-        phoneNumber: "+94771234567",
-        name: "Dhamma Admin",
+        idPassportNumber: adminId,
+        phoneNumber: adminPhone,
+        name: adminName,
         role: "ADMIN",
       },
     });
 
-    await prisma.user.upsert({
-      where: { idPassportNumber: "TEACHER-1" },
-      update: {},
-      create: {
-        idPassportNumber: "TEACHER-1",
-        phoneNumber: "+94777654321",
-        name: "Venerable Teacher",
-        role: "TEACHER",
-      },
-    });
-
-    await prisma.user.upsert({
-      where: { idPassportNumber: "STUDENT-1" },
-      update: {},
-      create: {
-        idPassportNumber: "STUDENT-1",
-        phoneNumber: "+94779876543",
-        name: "Saddha Kumari",
-        role: "STUDENT",
-      },
-    });
-
+    // Optional sample courses (only if none exist yet) so the admin has something to see.
     const existingSchedules = await prisma.courseSchedule.count();
     if (existingSchedules === 0) {
       await prisma.courseSchedule.createMany({
         data: [
-          {
-            courseType: "10-day",
-            centerName: "Dhamma Maneeratta",
-            startDate: "2026-06-01",
-            endDate: "2026-06-12",
-            capacity: 60,
-          },
-          {
-            courseType: "10-day",
-            centerName: "Dhamma Mowbray",
-            startDate: "2026-07-01",
-            endDate: "2026-07-12",
-            capacity: 40,
-          },
-          {
-            courseType: "20-day",
-            centerName: "Dhamma Maneeratta",
-            startDate: "2026-08-01",
-            endDate: "2026-08-22",
-            capacity: 30,
-          },
+          { courseType: "10-day", centerName: "Dhamma Maneeratta", startDate: "2026-06-01", endDate: "2026-06-12", capacity: 60 },
+          { courseType: "10-day", centerName: "Dhamma Mowbray", startDate: "2026-07-01", endDate: "2026-07-12", capacity: 40 },
+          { courseType: "20-day", centerName: "Dhamma Maneeratta", startDate: "2026-08-01", endDate: "2026-08-22", capacity: 30 },
         ],
       });
     }
 
     return NextResponse.json({
-      message: "Seed data created successfully!",
-      credentials: {
-        admin: "ID: ADMIN-1 / Phone: +94771234567",
-        teacher: "ID: TEACHER-1 / Phone: +94777654321",
-        student: "ID: STUDENT-1 / Phone: +94779876543",
+      message: "Seed complete.",
+      admin: {
+        idPassportNumber: adminId,
+        phone: adminPhone,
+        note: "Log in with this ID + phone to set the admin password on first login. Then add teachers from the admin panel.",
       },
     });
   } catch (error) {

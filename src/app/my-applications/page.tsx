@@ -7,6 +7,7 @@ import { FileText, Clock, CheckCircle, XCircle, Eye, RefreshCw } from "lucide-re
 import Navbar from "@/components/Navbar";
 import ZenBackground from "@/components/ZenBackground";
 import { useAuthStore } from "@/store/auth";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 
 interface Application {
   id: string;
@@ -18,15 +19,16 @@ interface Application {
   createdAt: string;
 }
 
-const statusConfig: Record<string, { icon: typeof Clock; color: string; bg: string; label: string }> = {
-  PENDING: { icon: Clock, color: "text-amber-600", bg: "bg-amber-50 border-amber-200", label: "Pending Review" },
-  UNDER_REVIEW: { icon: Eye, color: "text-blue-600", bg: "bg-blue-50 border-blue-200", label: "Under Review" },
-  APPROVED: { icon: CheckCircle, color: "text-green-600", bg: "bg-green-50 border-green-200", label: "Approved" },
-  REJECTED: { icon: XCircle, color: "text-red-600", bg: "bg-red-50 border-red-200", label: "Rejected" },
+const statusConfig: Record<string, { icon: typeof Clock; color: string; bg: string }> = {
+  PENDING: { icon: Clock, color: "text-amber-600", bg: "bg-amber-50 border-amber-200" },
+  UNDER_REVIEW: { icon: Eye, color: "text-blue-600", bg: "bg-blue-50 border-blue-200" },
+  APPROVED: { icon: CheckCircle, color: "text-green-600", bg: "bg-green-50 border-green-200" },
+  REJECTED: { icon: XCircle, color: "text-red-600", bg: "bg-red-50 border-red-200" },
 };
 
 export default function MyApplicationsPage() {
   const { user, checkAuth } = useAuthStore();
+  const { t } = useLang();
   const router = useRouter();
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,11 +62,11 @@ export default function MyApplicationsPage() {
       if (res.ok) {
         await fetchApplications();
       } else {
-        alert("Failed to resend application");
+        alert(t("myapps.resendFailed"));
       }
     } catch (err) {
       console.error("Resend error:", err);
-      alert("Failed to resend application");
+      alert(t("myapps.resendFailed"));
     }
     setResending(null);
   };
@@ -82,24 +84,25 @@ export default function MyApplicationsPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
-          <h1 className="font-serif text-2xl font-bold text-foreground mb-2">My Applications</h1>
-          <p className="text-sm text-warm-gray mb-8">Track the status of your course applications.</p>
+          <h1 className="font-serif text-2xl font-bold text-foreground mb-2">{t("myapps.title")}</h1>
+          <p className="text-sm text-warm-gray mb-8">{t("myapps.sub")}</p>
 
           {loading ? (
             <div className="text-center py-20">
               <div className="w-8 h-8 border-2 border-saffron/30 border-t-saffron rounded-full animate-spin mx-auto mb-3" />
-              <p className="text-sm text-warm-gray">Loading applications...</p>
+              <p className="text-sm text-warm-gray">{t("myapps.loading")}</p>
             </div>
           ) : applications.length === 0 ? (
             <div className="text-center py-20 bg-white/50 rounded-2xl border border-sand/50">
               <FileText size={40} className="mx-auto text-sand mb-4" />
-              <h3 className="font-serif text-lg font-semibold text-foreground mb-2">No Applications Yet</h3>
-              <p className="text-sm text-warm-gray mb-6">You haven&apos;t submitted any course applications.</p>
+              <h3 className="font-serif text-lg font-semibold text-foreground mb-2">{t("myapps.noneTitle")}</h3>
+              <p className="text-sm text-warm-gray mb-6">{t("myapps.noneSub")}</p>
               <button
                 onClick={() => router.push("/apply")}
+                title={t("tt.apply")}
                 className="px-6 py-2.5 rounded-xl bg-saffron text-cream text-sm font-medium hover:bg-saffron-dark transition-all duration-300"
               >
-                Apply for a Course
+                {t("myapps.apply")}
               </button>
             </div>
           ) : (
@@ -119,16 +122,16 @@ export default function MyApplicationsPage() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-3 mb-2">
                           <h3 className="font-serif text-base font-semibold text-foreground lining-nums">
-                            {app.courseType.replace("-", " ").replace(/\b\w/g, (l) => l.toUpperCase())} Course
+                            {t(`course.${app.courseType}`)}
                           </h3>
                           <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${status.bg} ${status.color}`}>
                             <StatusIcon size={12} />
-                            {status.label}
+                            {t(`status.${app.status}.label`)}
                           </span>
                         </div>
                         <div className="flex items-center gap-4 text-xs text-warm-gray">
-                          <span>Center: {app.centerName || "Not specified"}</span>
-                          <span>Applied: {new Date(app.createdAt).toLocaleDateString()}</span>
+                          <span>{t("myapps.center", { center: app.centerName || t("common.notSpecified") })}</span>
+                          <span>{t("myapps.applied", { date: new Date(app.createdAt).toLocaleDateString() })}</span>
                         </div>
                       </div>
                       {app.status === "REJECTED" && (
@@ -136,10 +139,11 @@ export default function MyApplicationsPage() {
                           <button
                             onClick={() => handleResend(app.id)}
                             disabled={resending === app.id}
+                            title={t("tt.resend")}
                             className="flex items-center gap-2 px-4 py-2 bg-saffron/10 hover:bg-saffron/20 text-saffron-dark text-sm font-medium rounded-xl transition-all disabled:opacity-50"
                           >
                             <RefreshCw size={14} className={resending === app.id ? "animate-spin" : ""} />
-                            {resending === app.id ? "Resending..." : "Resend"}
+                            {resending === app.id ? t("myapps.resending") : t("myapps.resend")}
                           </button>
                         </div>
                       )}

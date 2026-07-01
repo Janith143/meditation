@@ -10,10 +10,14 @@ import ZenBackground from "@/components/ZenBackground";
 import PhoneInput from "@/components/PhoneInput";
 import { useAuthStore } from "@/store/auth";
 import { validatePhone } from "@/lib/phone-validation";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 
 export default function LoginPage() {
+  const { t } = useLang();
   const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
+  const [needsPhone, setNeedsPhone] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { login } = useAuthStore();
@@ -24,18 +28,23 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
 
-    if (!validatePhone(phone)) {
-      setError("Please enter a valid phone number");
+    if (needsPhone && !validatePhone(phone)) {
+      setError(t("login.errInvalidPhone"));
       setLoading(false);
       return;
     }
 
-    const success = await login(identifier, phone);
-    if (success) {
+    const result = await login(identifier, password, needsPhone ? phone : undefined);
+    if (result === true) {
       router.push("/");
       router.refresh();
     } else {
-      setError("No account found with these details");
+      if (result.needsPhone) {
+        setNeedsPhone(true);
+        setError(t("login.errNeedPhone"));
+      } else {
+        setError(t("login.errNoAccount"));
+      }
     }
     setLoading(false);
   };
@@ -65,9 +74,9 @@ export default function LoginPage() {
                       <LogIn size={24} className="text-saffron" />
                     </div>
                     <h1 className="font-serif text-2xl font-bold text-foreground lining-nums">
-                      Welcome Back
+                      {t("login.title")}
                     </h1>
-                    <p className="text-sm text-warm-gray mt-1">Continue your path of practice</p>
+                    <p className="text-sm text-warm-gray mt-1">{t("login.sub")}</p>
                   </div>
 
                   {error && (
@@ -79,45 +88,69 @@ export default function LoginPage() {
                   <form onSubmit={handleSubmit} className="space-y-5">
                     <div>
                       <label className="block text-sm font-medium text-foreground mb-1.5">
-                        ID Card or Passport Number
+                        {t("login.idLabel")}
                       </label>
                       <input
                         type="text"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
                         required
+                        title={t("login.idLabel")}
                         className="w-full px-4 py-3 rounded-xl border border-sand bg-cream/50 text-foreground placeholder:text-warm-gray/50 text-sm transition-all duration-300"
-                        placeholder="e.g. 123456789V"
+                        placeholder={t("login.idPlaceholder")}
                       />
                     </div>
 
-                    <PhoneInput
-                      label="Phone Number"
-                      value={phone}
-                      onChange={setPhone}
-                      required
-                    />
+                    <div>
+                      <label className="block text-sm font-medium text-foreground mb-1.5">
+                        {t("login.password")}
+                      </label>
+                      <input
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                        title={t("login.password")}
+                        className="w-full px-4 py-3 rounded-xl border border-sand bg-cream/50 text-foreground placeholder:text-warm-gray/50 text-sm transition-all duration-300"
+                        placeholder={t("login.passwordPlaceholder")}
+                      />
+                    </div>
+
+                    {needsPhone && (
+                      <div>
+                        <div className="mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                          {t("login.firstTimeNote")}
+                        </div>
+                        <PhoneInput
+                          label={t("login.registeredPhone")}
+                          value={phone}
+                          onChange={setPhone}
+                          required
+                        />
+                      </div>
+                    )}
 
                     <button
                       type="submit"
                       disabled={loading}
+                      title={t("tt.signIn")}
                       className="w-full py-3 rounded-xl bg-saffron text-cream font-medium text-sm hover:bg-saffron-dark transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed mt-2"
                     >
-                      {loading ? "Signing in..." : "Sign In"}
+                      {loading ? t("login.signingIn") : t("login.signIn")}
                     </button>
                   </form>
 
                   <div className="text-center mt-6 space-y-2">
                     <p className="text-sm text-warm-gray">
-                      New to the path?{" "}
-                      <Link href="/register" className="text-saffron-dark font-medium hover:underline">
-                        Create an account
+                      {t("login.newHere")}{" "}
+                      <Link href="/register" title={t("tt.register")} className="text-saffron-dark font-medium hover:underline">
+                        {t("login.createAccount")}
                       </Link>
                     </p>
                     <p className="text-sm text-warm-gray">
-                      Need help?{" "}
+                      {t("login.needHelp")}{" "}
                       <span className="text-saffron-dark font-medium cursor-help" title="Call Admin at +94 11 222 3333">
-                        Contact Admin (+94 11 222 3333)
+                        {t("login.contactAdmin")}
                       </span>
                     </p>
                   </div>

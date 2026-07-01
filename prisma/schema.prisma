@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -14,8 +14,9 @@ model User {
   address          String   @default("")
   idPassportNumber String   @unique
   phoneNumber      String
+  passwordHash     String?  // bcrypt hash; null for legacy accounts until first-login bootstrap
   role             String   @default("STUDENT") // STUDENT, TEACHER, ADMIN
-  personalInfo     String   @default("{}")
+  personalInfo     String   @default("{}") @db.Text
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -33,19 +34,19 @@ model Application {
   courseType    String            // TEN_DAY, TWENTY_DAY, THIRTY_DAY, DHAMMA_SEWA
 
   // Section 1: Personal Info
-  personalInfo  String            @default("{}") // Stored as JSON string
+  personalInfo  String            @default("{}") @db.Text // Stored as JSON string
 
   // Section 2: Medical Info
-  medicalInfo   String            @default("{}")
+  medicalInfo   String            @default("{}") @db.Text
 
   // Section 3: Family Info (NEW)
-  familyInfo    String            @default("{}")
+  familyInfo    String            @default("{}") @db.Text
 
   // Section 4: Occupational Info
-  occupationalInfo String         @default("{}")
+  occupationalInfo String         @default("{}") @db.Text
 
   // Section 5: Course History
-  courseHistory String            @default("[]")
+  courseHistory String            @default("[]") @db.Text
 
   // Routing
   previousTeacherId  String?
@@ -69,9 +70,9 @@ model CourseEnrollment {
   userId          String
   user            User           @relation(fields: [userId], references: [id])
   courseType      String         // TEN_DAY, etc.
-  completedAt     DateTime?      
-  attendanceData  String?        @default("{}") // Stored as JSON string
-  completionReview String?       
+  completedAt     DateTime?
+  attendanceData  String?        @default("{}") @db.Text // Stored as JSON string
+  completionReview String?       @db.Text
   createdAt       DateTime       @default(now())
 }
 
@@ -83,7 +84,7 @@ model Review {
   reviewer       User?          @relation("Reviewer", fields: [reviewerId], references: [id])
   reviewerRole   String         // NEW_TEACHER, PREVIOUS_TEACHER, AREA_TEACHER
   decision       String?        // APPROVED, REJECTED, NEEDS_INFO
-  remarks        String?
+  remarks        String?        @db.Text
   reviewedAt     DateTime?
   createdAt      DateTime       @default(now())
 }
@@ -99,7 +100,7 @@ model CourseSchedule {
   capacity    Int      @default(100)
   enrolled    Int      @default(0)
   status      String   @default("OPEN") // OPEN, FULL, COMPLETED
-  itemsToBring String  @default("White clothing, personal toiletries, meditation cushion")
+  itemsToBring String  @default("White clothing, personal toiletries, meditation cushion") @db.Text
   createdAt   DateTime @default(now())
 
   applications Application[]
@@ -108,7 +109,7 @@ model CourseSchedule {
 model SmsLog {
   id          String   @id @default(cuid())
   phone       String
-  message     String
+  message     String   @db.Text
   status      String   @default("SENT")
   createdAt   DateTime @default(now())
 }

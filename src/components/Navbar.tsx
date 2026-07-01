@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/auth";
+import { useLang } from "@/lib/i18n/LanguageProvider";
+import LanguageToggle from "@/components/LanguageToggle";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Home,
@@ -17,12 +19,12 @@ import {
   Menu,
   X,
   BookOpen,
-  ClipboardList,
 } from "lucide-react";
 import { useState } from "react";
 
 export default function Navbar() {
   const { user, loading, logout, checkAuth } = useAuthStore();
+  const { t } = useLang();
   const router = useRouter();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -38,30 +40,22 @@ export default function Navbar() {
 
   const navLinks = () => {
     const links = [
-      { href: "/", label: "Home", icon: Home },
-      { href: "/requirements", label: "Requirements", icon: FileText }
+      { href: "/", key: "nav.home", tt: "tt.home", icon: Home },
+      { href: "/requirements", key: "nav.requirements", tt: "tt.requirements", icon: FileText }
     ];
 
     if (user?.role === "STUDENT") {
-      links.push({ href: "/apply", label: "Apply", icon: FileText });
-      links.push({ href: "/my-applications", label: "My Applications", icon: LayoutDashboard });
+      links.push({ href: "/apply", key: "nav.apply", tt: "tt.apply", icon: FileText });
+      links.push({ href: "/my-applications", key: "nav.myApplications", tt: "tt.myApplications", icon: LayoutDashboard });
     }
 
     if (user?.role === "TEACHER" || user?.role === "ADMIN") {
-      links.push({ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard });
-    }
-
-    if (user?.role === "NEW_TEACHER" || user?.role === "PREVIOUS_TEACHER") {
-      links.push({ href: "/teacher/review", label: "Review Applications", icon: ClipboardList });
-    }
-
-    if (user?.role === "AREA_TEACHER") {
-      links.push({ href: "/teacher/area", label: "Area Review", icon: ClipboardList });
+      links.push({ href: "/dashboard", key: "nav.dashboard", tt: "tt.dashboard", icon: LayoutDashboard });
     }
 
     if (user?.role === "ADMIN") {
-      links.push({ href: "/admin/courses", label: "Courses", icon: BookOpen });
-      links.push({ href: "/admin/users", label: "Users", icon: Users });
+      links.push({ href: "/admin/courses", key: "nav.courses", tt: "tt.courses", icon: BookOpen });
+      links.push({ href: "/admin/users", key: "nav.users", tt: "tt.users", icon: Users });
     }
 
     return links;
@@ -99,6 +93,7 @@ export default function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  title={t(link.tt)}
                   className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-500 ${
                     isActive
                       ? "bg-saffron/10 text-monk-red"
@@ -106,7 +101,7 @@ export default function Navbar() {
                   }`}
                 >
                   <Icon size={16} />
-                  {link.label}
+                  {t(link.key)}
                 </Link>
               );
             })}
@@ -114,19 +109,20 @@ export default function Navbar() {
 
           {/* Auth Buttons */}
           <div className="hidden md:flex items-center gap-3">
+            <LanguageToggle />
             {user ? (
               <div className="flex items-center gap-3">
                 <div className="text-right">
-                  <p className="text-xs text-warm-gray">Signed in as</p>
+                  <p className="text-xs text-warm-gray">{t("nav.signedInAs")}</p>
                   <p className="text-sm font-medium text-foreground">{user.name}</p>
                 </div>
                 <span className="text-[10px] uppercase tracking-wider bg-saffron/10 text-saffron px-2 py-0.5 rounded-full border border-saffron/20">
-                  {user.role}
+                  {t(`role.${user.role}`)}
                 </span>
                 <button
                   onClick={handleLogout}
                   className="p-2 rounded-full text-warm-gray hover:bg-red-50 hover:text-red-600 transition-all duration-300"
-                  title="Logout"
+                  title={t("tt.logout")}
                 >
                   <LogOut size={16} />
                 </button>
@@ -135,29 +131,34 @@ export default function Navbar() {
               <div className="flex items-center gap-2">
                 <Link
                   href="/login"
+                  title={t("tt.signIn")}
                   className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium text-warm-gray hover:bg-saffron/10 hover:text-saffron transition-all duration-300"
                 >
                   <LogIn size={16} />
-                  Sign In
+                  {t("nav.signIn")}
                 </Link>
                 <Link
                   href="/register"
+                  title={t("tt.register")}
                   className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-saffron text-cream hover:bg-monk-red transition-all duration-300 shadow-md shadow-saffron/20"
                 >
                   <UserPlus size={16} />
-                  Register
+                  {t("nav.register")}
                 </Link>
               </div>
             )}
           </div>
 
           {/* Mobile Menu Button */}
+          <div className="md:hidden flex items-center gap-2">
+            <LanguageToggle />
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="md:hidden p-2 rounded-lg text-warm-gray hover:bg-saffron/10"
+            className="p-2 rounded-lg text-warm-gray hover:bg-saffron/10"
           >
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
+          </div>
         </div>
       </div>
 
@@ -178,11 +179,12 @@ export default function Navbar() {
                   <Link
                     key={link.href}
                     href={link.href}
+                    title={t(link.tt)}
                     onClick={() => setMobileOpen(false)}
                     className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-warm-gray hover:bg-saffron/10 hover:text-saffron transition-all"
                   >
                     <Icon size={18} />
-                    {link.label}
+                    {t(link.key)}
                   </Link>
                 );
               })}
@@ -193,28 +195,31 @@ export default function Navbar() {
                       handleLogout();
                       setMobileOpen(false);
                     }}
+                    title={t("tt.logout")}
                     className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 transition-all w-full"
                   >
                     <LogOut size={18} />
-                    Sign Out
+                    {t("nav.signOut")}
                   </button>
                 ) : (
                   <div className="space-y-2">
                     <Link
                       href="/login"
+                      title={t("tt.signIn")}
                       onClick={() => setMobileOpen(false)}
                       className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-warm-gray hover:bg-saffron/10 hover:text-saffron"
                     >
                       <LogIn size={18} />
-                      Sign In
+                      {t("nav.signIn")}
                     </Link>
                     <Link
                       href="/register"
+                      title={t("tt.register")}
                       onClick={() => setMobileOpen(false)}
                       className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium bg-saffron text-cream hover:bg-monk-red"
                     >
                       <UserPlus size={18} />
-                      Register
+                      {t("nav.register")}
                     </Link>
                   </div>
                 )}

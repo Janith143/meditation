@@ -41,3 +41,12 @@ yarn-error.log*
 next-env.d.ts
 
 /src/generated/prisma
+
+# local SQLite databases — never commit (may contain applicant medical/personal data)
+*.db
+*.db-journal
+*.sqlite
+
+# local debug scripts
+debug_*.js
+scratch/

@@ -42,34 +42,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "No active review stage" }, { status: 400 });
     }
 
-    const approvedTeacherIds = application.reviews.filter(r => r.decision === "APPROVED").map(r => r.reviewerId);
-    approvedTeacherIds.push(user.userId);
-
-    let nextStage = null;
-    let newStatus = "UNDER_REVIEW";
-
-    // Determine the next unapproved stage
+    // Strictly sequential progression through the assigned stages.
+    // (Previous →) New → Area → Completed. Each stage is authorized above, so
+    // we advance one step regardless of whether the same person holds two roles.
+    let nextStage: string | null = null;
     if (application.currentReviewStage === "PENDING_PREVIOUS") {
-      if (!approvedTeacherIds.includes(application.newTeacherId)) {
-        nextStage = "PENDING_NEW";
-      } else if (!approvedTeacherIds.includes(application.areaTeacherId)) {
-        nextStage = "PENDING_AREA";
-      } else {
-        nextStage = "COMPLETED";
-      }
+      nextStage = "PENDING_NEW";
     } else if (application.currentReviewStage === "PENDING_NEW") {
-      if (!approvedTeacherIds.includes(application.areaTeacherId)) {
-        nextStage = "PENDING_AREA";
-      } else {
-        nextStage = "COMPLETED";
-      }
+      nextStage = "PENDING_AREA";
     } else if (application.currentReviewStage === "PENDING_AREA") {
       nextStage = "COMPLETED";
     }
 
-    if (nextStage === "COMPLETED") {
-      newStatus = "APPROVED";
-    }
+    const newStatus = nextStage === "COMPLETED" ? "APPROVED" : "UNDER_REVIEW";
 
     // Update Application
     const updatedApplication = await prisma.application.update({

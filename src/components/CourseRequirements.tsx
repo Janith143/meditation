@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -11,46 +12,20 @@ const fadeUp = {
   }),
 };
 
-const requirements = [
-  {
-    course: "10-Day Course",
-    prevCourses: "None required for new students. Returning students must have completed their last course.",
-    practicePeriod: "N/A",
-    dailyPractice: "Commitment to learn and practice during the course.",
-    devotion: "Willingness to follow the code of discipline.",
-    conduct: "Must remain on the course site and follow rules for the entire 10 days.",
-    notes: "Returning students are subject to a mandatory 10-day waiting period from the completion date of their last course before they are eligible to apply again.",
-  },
-  {
-    course: "20-Day Course",
-    prevCourses: "More than five (5) previous 10-day courses completed.",
-    practicePeriod: "Dependent on completion of 10-day courses.",
-    dailyPractice: "Established daily practice.",
-    devotion: "Committed to this method and separate from other meditation practices.",
-    conduct: "Maintaining the 5 precepts.",
-    notes: "A mandatory 10-day waiting period applies from the completion of your last course. You must pass review by Area and Previous Teachers.",
-  },
-  {
-    course: "30-Day Course",
-    prevCourses: "More than six (6) previous 10-day courses AND at least one (1) 20-day course completed.",
-    practicePeriod: "Significant long-term practice.",
-    dailyPractice: "Established daily practice.",
-    devotion: "Committed exclusively to this method.",
-    conduct: "Maintaining the 5 precepts.",
-    notes: "A mandatory 10-day waiting period applies from the completion of your last course. You must pass review by Area and Previous Teachers.",
-  },
-  {
-    course: "Dhamma Sewa (Service)",
-    prevCourses: "At least one (1) previous course completed.",
-    practicePeriod: "N/A",
-    dailyPractice: "N/A",
-    devotion: "Willingness to serve the Dhamma.",
-    conduct: "Following the code of discipline while serving.",
-    notes: "A mandatory 10-day waiting period applies from the completion of your last course.",
-  },
-];
+const reqKeys = ["10", "20", "30", "sewa"];
 
 export default function CourseRequirements() {
+  const { t } = useLang();
+  const requirements = reqKeys.map((k) => ({
+    course: t(`req.${k}.course`),
+    prevCourses: t(`req.${k}.prev`),
+    practicePeriod: t(`req.${k}.practice`),
+    dailyPractice: t(`req.${k}.daily`),
+    devotion: t(`req.${k}.devotion`),
+    conduct: t(`req.${k}.conduct`),
+    notes: t(`req.${k}.notes`),
+  }));
+
   return (
     <section className="relative z-10 px-4 pb-20">
       <div className="max-w-7xl mx-auto">
@@ -62,9 +37,9 @@ export default function CourseRequirements() {
           custom={0}
           className="text-center mb-10"
         >
-          <h2 className="font-serif text-3xl font-bold text-foreground mb-4">Course Requirements</h2>
+          <h2 className="font-serif text-3xl font-bold text-foreground mb-4">{t("req.title")}</h2>
           <p className="text-warm-gray max-w-2xl mx-auto">
-            Detailed eligibility criteria for advanced Vipassana meditation courses.
+            {t("req.sub")}
           </p>
         </motion.div>
 
@@ -86,7 +61,7 @@ export default function CourseRequirements() {
               <div className="grid md:grid-cols-2 gap-x-10 gap-y-6">
                 <div>
                   <h4 className="font-medium text-saffron uppercase tracking-wider text-xs mb-2">
-                    Minimum Previous Courses
+                    {t("req.minPrev")}
                   </h4>
                   <p className="text-sm text-foreground leading-relaxed">
                     {req.prevCourses}
@@ -95,7 +70,7 @@ export default function CourseRequirements() {
 
                 <div>
                   <h4 className="font-medium text-saffron uppercase tracking-wider text-xs mb-2">
-                    Practice Period
+                    {t("req.practicePeriod")}
                   </h4>
                   <p className="text-sm text-foreground leading-relaxed">
                     {req.practicePeriod}
@@ -104,7 +79,7 @@ export default function CourseRequirements() {
 
                 <div>
                   <h4 className="font-medium text-saffron uppercase tracking-wider text-xs mb-2">
-                    Daily Practice & Experience
+                    {t("req.dailyPractice")}
                   </h4>
                   <p className="text-sm text-foreground leading-relaxed">
                     {req.dailyPractice}
@@ -113,7 +88,7 @@ export default function CourseRequirements() {
 
                 <div>
                   <h4 className="font-medium text-saffron uppercase tracking-wider text-xs mb-2">
-                    Devotion & Discipline
+                    {t("req.devotion")}
                   </h4>
                   <p className="text-sm text-foreground leading-relaxed">
                     {req.devotion}
@@ -122,7 +97,7 @@ export default function CourseRequirements() {
 
                 <div className="md:col-span-2">
                   <h4 className="font-medium text-saffron uppercase tracking-wider text-xs mb-2">
-                    Character and Conduct
+                    {t("req.conduct")}
                   </h4>
                   <p className="text-sm text-foreground leading-relaxed">
                     {req.conduct}
@@ -133,7 +108,7 @@ export default function CourseRequirements() {
               {req.notes && (
                 <div className="mt-6 bg-saffron/5 rounded-xl p-4 border border-saffron/10">
                   <h4 className="font-semibold text-saffron-dark uppercase tracking-widest text-[10px] mb-1">
-                    Notes
+                    {t("req.notes")}
                   </h4>
                   <p className="text-warm-gray text-xs leading-relaxed italic">
                     {req.notes}

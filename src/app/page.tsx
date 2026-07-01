@@ -7,6 +7,7 @@ import { ArrowRight, Flower2, Shield, BookOpen, Users } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import ZenBackground from "@/components/ZenBackground";
 import { useAuthStore } from "@/store/auth";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -28,25 +29,14 @@ const scaleUp = {
 };
 
 const features = [
-  {
-    icon: BookOpen,
-    title: "Structured Course Path",
-    desc: "Progress from 10-day introductory courses through advanced 60-day retreats with guided eligibility.",
-  },
-  {
-    icon: Shield,
-    title: "Secure Applications",
-    desc: "Your medical and personal data is handled with utmost care and encrypted end-to-end.",
-  },
-  {
-    icon: Users,
-    title: "Teacher Guidance",
-    desc: "Experienced Dhamma teachers review every application and provide personalized guidance.",
-  },
+  { icon: BookOpen, titleKey: "home.feature1.title", descKey: "home.feature1.desc" },
+  { icon: Shield, titleKey: "home.feature2.title", descKey: "home.feature2.desc" },
+  { icon: Users, titleKey: "home.feature3.title", descKey: "home.feature3.desc" },
 ];
 
 export default function Home() {
   const { user } = useAuthStore();
+  const { t } = useLang();
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -80,7 +70,7 @@ export default function Home() {
           >
             <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-saffron/10 text-saffron text-xs font-medium tracking-wider uppercase border border-saffron/20 shadow-sm shadow-saffron/5">
               <Flower2 size={14} />
-              Walk the Noble Path
+              {t("home.badge")}
             </span>
           </motion.div>
 
@@ -103,9 +93,7 @@ export default function Home() {
             custom={2}
             className="text-warm-gray text-lg sm:text-xl max-w-2xl mx-auto mb-10 leading-relaxed"
           >
-            A mindful platform for managing Vipassana meditation course applications,
-            student progress tracking, and teacher approvals — designed with the
-            serenity of the Dhamma tradition.
+            {t("home.heroSub")}
           </motion.p>
 
           <motion.div
@@ -118,9 +106,10 @@ export default function Home() {
             {user ? (
               <Link
                 href={user.role === "STUDENT" ? "/apply" : "/dashboard"}
+                title={user.role === "STUDENT" ? t("tt.apply") : t("tt.dashboard")}
                 className="group flex items-center gap-2 px-8 py-3.5 rounded-full bg-saffron text-cream font-medium text-base hover:bg-monk-red transition-all duration-500 shadow-lg shadow-saffron/20"
               >
-                {user.role === "STUDENT" ? "Apply for a Course" : "Go to Dashboard"}
+                {user.role === "STUDENT" ? t("home.applyCourse") : t("home.goDashboard")}
                 <ArrowRight
                   size={18}
                   className="group-hover:translate-x-1 transition-transform duration-300"
@@ -130,9 +119,10 @@ export default function Home() {
               <>
                 <Link
                   href="/register"
+                  title={t("tt.register")}
                   className="group flex items-center gap-2 px-8 py-3.5 rounded-full bg-saffron text-cream font-medium text-base hover:bg-monk-red transition-all duration-500 shadow-lg shadow-saffron/20"
                 >
-                  Begin Your Journey
+                  {t("home.begin")}
                   <ArrowRight
                     size={18}
                     className="group-hover:translate-x-1 transition-transform duration-300"
@@ -140,9 +130,10 @@ export default function Home() {
                 </Link>
                 <Link
                   href="/login"
+                  title={t("tt.signIn")}
                   className="px-8 py-3.5 rounded-full border border-saffron/30 text-saffron font-medium text-base hover:bg-saffron/10 transition-all duration-500"
                 >
-                  Sign In
+                  {t("nav.signIn")}
                 </Link>
               </>
             )}
@@ -158,7 +149,7 @@ export default function Home() {
               const Icon = feature.icon;
               return (
                 <motion.div
-                  key={feature.title}
+                  key={feature.titleKey}
                   initial="hidden"
                   whileInView="visible"
                   viewport={{ once: true, margin: "-50px" }}
@@ -170,9 +161,9 @@ export default function Home() {
                     <Icon size={22} className="text-saffron" />
                   </div>
                   <h3 className="font-serif text-xl font-semibold text-foreground mb-3">
-                    {feature.title}
+                    {t(feature.titleKey)}
                   </h3>
-                  <p className="text-warm-gray text-sm leading-relaxed">{feature.desc}</p>
+                  <p className="text-warm-gray text-sm leading-relaxed">{t(feature.descKey)}</p>
                 </motion.div>
               );
             })}
@@ -192,7 +183,7 @@ export default function Home() {
               custom={0}
               className="font-serif text-3xl font-bold text-foreground mb-4"
             >
-              The Path of Practice
+              {t("home.pathTitle")}
             </motion.h2>
             <motion.p
               initial="hidden"
@@ -202,8 +193,7 @@ export default function Home() {
               custom={1}
               className="text-warm-gray mb-8 max-w-2xl mx-auto"
             >
-              Progress through carefully structured phases, each building upon the
-              foundation of your practice.
+              {t("home.pathSub")}
             </motion.p>
             
             {/* Removed currentStage logic since eligibility is calculated dynamically */}
@@ -212,14 +202,14 @@ export default function Home() {
           <div className="relative mt-8">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
               {[
-                { phase: "10-Day Course", desc: "Foundation of practice. Open to all new and returning students.", num: 10 },
-                { phase: "20-Day Course", desc: "Advanced practice. Requires completion of more than 5 10-day courses.", num: 20 },
-                { phase: "30-Day Course", desc: "Deep meditation. Requires completion of >6 10-day and 1 20-day course.", num: 30 },
-                { phase: "Dhamma Sewa", desc: "Selfless service. Open to those who have completed at least one 10-day course.", num: 0 },
+                { nameKey: "home.phase.10.name", descKey: "home.phase.10.desc", num: 10 },
+                { nameKey: "home.phase.20.name", descKey: "home.phase.20.desc", num: 20 },
+                { nameKey: "home.phase.30.name", descKey: "home.phase.30.desc", num: 30 },
+                { nameKey: "home.phase.service.name", descKey: "home.phase.service.desc", num: 0 },
               ].map((item, i) => {
                 return (
                   <motion.div
-                    key={item.phase}
+                    key={item.nameKey}
                     initial="hidden"
                     whileInView="visible"
                     viewport={{ once: true, margin: "-20px" }}
@@ -237,16 +227,16 @@ export default function Home() {
                     <div className="relative z-10 flex flex-col h-full justify-between gap-4">
                       <div className="flex items-start justify-between">
                         <div className="font-serif text-3xl sm:text-4xl font-light leading-none tracking-tight transition-colors duration-500 text-warm-gray/40 group-hover:text-warm-gray/60">
-                          {item.num === 0 ? "Service" : `${item.num}-Day`}
+                          {item.num === 0 ? t("home.service") : `${item.num}-Day`}
                         </div>
                       </div>
-                      
+
                       <div>
                         <div className="text-[10px] font-bold uppercase tracking-[0.2em] mb-2 transition-colors duration-500 text-warm-gray/60">
-                          {item.phase}
+                          {t(item.nameKey)}
                         </div>
                         <div className="text-[14px] leading-relaxed transition-colors duration-500 text-warm-gray font-normal">
-                          {item.desc}
+                          {t(item.descKey)}
                         </div>
                       </div>
                     </div>
@@ -274,10 +264,10 @@ export default function Home() {
             <span className="font-serif text-sm font-semibold text-foreground">Vippassana Bhawana</span>
           </div>
           <p className="text-xs text-warm-gray">
-            May all beings be happy, peaceful, and liberated.
+            {t("home.footerBless")}
           </p>
           <p className="text-[10px] text-warm-gray/60 mt-2">
-            Data handled with care under strict privacy protocols. SSL encrypted.
+            {t("home.footerPrivacy")}
           </p>
         </div>
       </footer>

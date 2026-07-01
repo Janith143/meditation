@@ -10,6 +10,7 @@ import {
   parsePhoneNumberFromString,
   CountryCode
 } from "libphonenumber-js";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 
 // Basic country name mapping for common countries
 // We can use Intl.DisplayNames if available for more
@@ -59,6 +60,7 @@ export default function PhoneInput({
   className = "",
   error,
 }: PhoneInputProps) {
+  const { t } = useLang();
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<CountryCode>("LK");
@@ -145,6 +147,7 @@ export default function PhoneInput({
           <button
             type="button"
             onClick={() => setIsOpen(!isOpen)}
+            title={t("tt.phoneCountry")}
             className="h-[46px] px-3 flex items-center gap-2 rounded-xl border border-sand bg-cream/50 text-foreground hover:bg-cream transition-all duration-300 min-w-[100px] justify-between"
           >
             <div className="flex items-center gap-2">
@@ -164,7 +167,7 @@ export default function PhoneInput({
                   <input
                     autoFocus
                     type="text"
-                    placeholder="Search country..."
+                    placeholder={t("phone.searchPlaceholder")}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     className="w-full pl-9 pr-4 py-2 bg-white border border-sand rounded-xl text-sm focus:outline-none focus:border-saffron focus:ring-1 focus:ring-saffron"
@@ -191,7 +194,7 @@ export default function PhoneInput({
                   ))
                 ) : (
                   <div className="px-4 py-8 text-center text-sm text-warm-gray">
-                    No countries found
+                    {t("phone.noCountries")}
                   </div>
                 )}
               </div>
@@ -204,7 +207,7 @@ export default function PhoneInput({
           type="tel"
           value={localNumber}
           onChange={handleNumberChange}
-          placeholder="77 123 4567"
+          placeholder={t("phone.numberPlaceholder")}
           className={`flex-1 px-4 py-3 rounded-xl border border-sand bg-cream/50 text-foreground placeholder:text-warm-gray/50 text-sm focus:outline-none focus:border-saffron focus:ring-1 focus:ring-saffron transition-all duration-300 ${
             error ? "border-red-500 ring-1 ring-red-500" : ""
           }`}

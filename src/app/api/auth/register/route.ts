@@ -1,14 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateToken } from "@/lib/auth";
+import { hashPassword, isStrongEnough, MIN_PASSWORD_LENGTH } from "@/lib/password";
 import { parsePhoneNumberWithError } from "libphonenumber-js";
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, country, address, idPassportNumber, phone } = await req.json();
+    const { name, country, address, idPassportNumber, phone, password } = await req.json();
 
     if (!name?.trim() || !country?.trim() || !address?.trim() || !idPassportNumber?.trim() || !phone?.trim()) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    }
+
+    if (!isStrongEnough(password)) {
+      return NextResponse.json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` }, { status: 400 });
     }
 
     try {
@@ -37,6 +42,7 @@ export async function POST(req: NextRequest) {
         address,
         idPassportNumber,
         phoneNumber: phone,
+        passwordHash: await hashPassword(password),
         role: "STUDENT",
       },
     });
