@@ -140,9 +140,9 @@ export async function GET(req: NextRequest) {
     } else if (payload.role === "TEACHER") {
       whereClause = {
         OR: [
-          { currentReviewStage: "PENDING_PREVIOUS", previousTeacherId: payload.userId },
-          { currentReviewStage: "PENDING_NEW", newTeacherId: payload.userId },
-          { currentReviewStage: "PENDING_AREA", areaTeacherId: payload.userId },
+          { previousTeacherId: payload.userId },
+          { newTeacherId: payload.userId },
+          { areaTeacherId: payload.userId },
           { reviews: { some: { reviewerId: payload.userId } } }
         ]
       };
@@ -182,13 +182,14 @@ export async function GET(req: NextRequest) {
         status: displayStatus,
         firstName: app.user?.name?.split(" ")[0] || "",
         lastName: app.user?.name?.split(" ").slice(1).join(" ") || "",
-        email: app.user?.idPassportNumber || "",
         phoneNumber: app.user?.phoneNumber || "",
         centerName: app.course?.centerName || "",
         ...pInfo,
         ...mInfo,
         ...fInfo,
         ...oInfo,
+        idPassportNumber: (pInfo as any).passportOrNIC || app.user?.idPassportNumber || "",
+        email: (pInfo as any).email || "",
       };
     });
 

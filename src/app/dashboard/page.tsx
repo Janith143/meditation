@@ -41,6 +41,11 @@ interface Application {
   nationality: string;
   phoneNumber: string;
   email: string;
+  passportOrNIC?: string;
+  idPassportNumber?: string;
+  address?: string;
+  city?: string;
+  country?: string;
   civilStatus: string;
   educationLevel: string;
   languagesSpoken: string;
@@ -76,10 +81,13 @@ interface Application {
   nextOfKinContact: string;
   familyAware: boolean;
   familyHealthHistory: string;
+  familyInvolved?: boolean;
+  familyMemberName?: string;
 
   occupation: string;
   employer: string;
   employerContact: string;
+  howHeardAboutUs?: string;
   reasonForAttending: string;
   specialRequests: string;
   dailyPractice: boolean;
@@ -405,8 +413,12 @@ export default function DashboardPage() {
                                 </p>
                                 <p><span className="text-warm-gray">{t("dash.gender")}:</span> {app.gender}</p>
                                 <p><span className="text-warm-gray">{t("dash.country")}:</span> {app.nationality}</p>
-                                <p><span className="text-warm-gray">{t("dash.idPassport")}:</span> {app.email}</p>
+                                <p><span className="text-warm-gray">{t("dash.idPassport")}:</span> {app.passportOrNIC || app.idPassportNumber || app.email || "N/A"}</p>
+                                <p><span className="text-warm-gray">{t("apply.identity.email") || "Email"}:</span> {app.email || "N/A"}</p>
                                 <p><span className="text-warm-gray">{t("dash.phone")}:</span> {app.phoneNumber}</p>
+                                <p><span className="text-warm-gray">{t("apply.identity.address") || "Address"}:</span> {[app.address, app.city, app.country].filter(Boolean).join(", ") || "N/A"}</p>
+                                <p><span className="text-warm-gray">{t("apply.identity.education") || "Education Level"}:</span> {app.educationLevel || "N/A"}</p>
+                                <p><span className="text-warm-gray">{t("apply.identity.sinhala") || "Sinhala Proficiency"}:</span> {app.sinhalaProficiency || "N/A"}</p>
                                 <p><span className="text-warm-gray">{t("dash.languages")}:</span> {app.languagesSpoken}</p>
                                 <p><span className="text-warm-gray">{t("dash.emergency")}:</span> {app.emergencyContact} ({app.emergencyPhone})</p>
                                 {app.pregnancyStatus && app.pregnancyStatus !== "N/A" && (
@@ -460,6 +472,8 @@ export default function DashboardPage() {
                                 <p><span className="text-warm-gray">{t("dash.nextOfKin")}:</span> {app.nextOfKinName} ({app.nextOfKinRelationship})</p>
                                 <p><span className="text-warm-gray">{t("dash.kinContact")}:</span> {app.nextOfKinContact}</p>
                                 <p><span className="text-warm-gray">{t("dash.familyAware")}:</span> {app.familyAware ? t("common.yes") : t("common.no")}</p>
+                                <p><span className="text-warm-gray">{t("apply.family.involvedQ") || "Family Involved"}:</span> {app.familyInvolved ? t("common.yes") : t("common.no")}</p>
+                                {app.familyInvolved && <p><span className="text-warm-gray">{t("apply.family.memberName") || "Family Member"}:</span> {app.familyMemberName || "N/A"}</p>}
                               </div>
                               {app.familyHealthHistory && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">{t("dash.familyHealth")}:</span> {app.familyHealthHistory}</p>}
                             </div>
@@ -471,7 +485,13 @@ export default function DashboardPage() {
                                 <p><span className="text-warm-gray">{t("dash.occupation")}:</span> {app.occupation}</p>
                                 <p><span className="text-warm-gray">{t("dash.employer")}:</span> {app.employer}</p>
                                 <p><span className="text-warm-gray">{t("dash.employerContact")}:</span> {app.employerContact}</p>
+                                <p><span className="text-warm-gray">{t("apply.practice.howHeard") || "How Heard"}:</span> {app.howHeardAboutUs || "N/A"}</p>
+                                <p><span className="text-warm-gray">{t("apply.practice.dailyQ") || "Daily Practice"}:</span> {app.dailyPractice ? t("common.yes") : t("common.no")} {app.dailyPractice && app.practiceHoursPerDay ? `(${app.practiceHoursPerDay} hrs/day)` : ""}</p>
+                                <p><span className="text-warm-gray">{t("apply.practice.preceptsQ") || "Follows 5 Precepts"}:</span> {app.followsFivePrecepts ? t("common.yes") : t("common.no")}</p>
+                                <p><span className="text-warm-gray">{t("apply.practice.referredBy") || "Referred By"}:</span> {app.referredByPerson || "N/A"}</p>
                               </div>
+                              {app.practiceDetails && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">{t("apply.practice.details") || "Practice Details"}:</span> {app.practiceDetails}</p>}
+                              {app.pastMeditationPractices && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">{t("apply.practice.past") || "Past Practices"}:</span> {app.pastMeditationPractices}</p>}
                               {app.reasonForAttending && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">{t("dash.reason")}:</span> {app.reasonForAttending}</p>}
                               {app.specialRequests && <p className="text-xs text-warm-gray mt-1"><span className="font-medium">{t("dash.specialRequests")}:</span> {app.specialRequests}</p>}
                               <p className="text-xs mt-2">
