@@ -3,6 +3,7 @@ import { getUserFromCookie } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { sendSMS, buildSubmissionSMS } from "@/lib/sms";
 import { validateSubmission } from "@/lib/application-validation";
+import { isDirectlyApprovedCourse, processDirectApproval } from "@/lib/direct-approval";
 
 function safeParse(json: string | null | undefined): Record<string, unknown> {
   try { return JSON.parse(json || "{}"); } catch { return {}; }
@@ -28,13 +29,16 @@ export async function POST(req: NextRequest) {
       occupationalInfo,
       courseHistory,
       pdfDownloaded,
-      status
+      status,
+      targetUserId
     } = body;
+
+    const effectiveUserId = (payload.role === "ADMIN" && targetUserId) ? targetUserId : payload.userId;
 
     // Save personal info to user profile for prefilling in the future
     if (personalInfo) {
       await prisma.user.update({
-        where: { id: payload.userId },
+        where: { id: effectiveUserId },
         data: {
           personalInfo: JSON.stringify(personalInfo)
         }
@@ -46,8 +50,8 @@ export async function POST(req: NextRequest) {
       // It's an update to an existing application (e.g. from DRAFT to PENDING)
       const prior = await prisma.application.findUnique({ where: { id: body.id } });
 
-      // Ownership check: a student may only modify their own application.
-      if (!prior || prior.userId !== payload.userId) {
+      // Ownership check: a student may only modify their own application, unless Admin
+      if (!prior || (prior.userId !== payload.userId && payload.role !== "ADMIN")) {
         return NextResponse.json({ error: "Not found or unauthorized" }, { status: 404 });
       }
 
@@ -82,7 +86,12 @@ export async function POST(req: NextRequest) {
 
       // Notify on transition into PENDING (avoid duplicate SMS on repeated saves)
       if (status === "PENDING" && prior?.status !== "PENDING") {
-        await notifySubmission(payload.userId);
+        const targetCourseType = courseType || prior.courseType;
+        if (isDirectlyApprovedCourse(targetCourseType)) {
+          const autoApproved = await processDirectApproval(body.id);
+          return NextResponse.json({ application: autoApproved });
+        }
+        await notifySubmission(effectiveUserId);
       }
 
       return NextResponse.json({ application: updated });
@@ -104,7 +113,7 @@ export async function POST(req: NextRequest) {
     // Creating a new application
     const application = await prisma.application.create({
       data: {
-        userId: payload.userId,
+        userId: effectiveUserId,
         courseId: courseId || null,
         courseType: courseType || "10-day",
         personalInfo: JSON.stringify(personalInfo || {}),
@@ -119,7 +128,12 @@ export async function POST(req: NextRequest) {
     });
 
     if (status === "PENDING") {
-      await notifySubmission(payload.userId);
+      const targetCourseType = courseType || "10-day";
+      if (isDirectlyApprovedCourse(targetCourseType)) {
+        const autoApproved = await processDirectApproval(application.id);
+        return NextResponse.json({ application: autoApproved });
+      }
+      await notifySubmission(effectiveUserId);
     }
 
     return NextResponse.json({ application });
@@ -137,13 +151,33 @@ export async function GET(req: NextRequest) {
     let whereClause: any = {};
     if (payload.role === "STUDENT") {
       whereClause = { userId: payload.userId };
+    } else if (payload.role === "ADMIN") {
+      const targetUserId = req.nextUrl.searchParams.get("targetUserId");
+      if (targetUserId) {
+        whereClause = { userId: targetUserId };
+      }
     } else if (payload.role === "TEACHER") {
       whereClause = {
         OR: [
           { previousTeacherId: payload.userId },
           { newTeacherId: payload.userId },
           { areaTeacherId: payload.userId },
-          { reviews: { some: { reviewerId: payload.userId } } }
+          { reviews: { some: { reviewerId: payload.userId } } },
+          { course: { teacherId: payload.userId } },
+          {
+            AND: [
+              { status: "APPROVED" },
+              {
+                courseType: {
+                  in: [
+                    "10-day", "10 days", "10-days",
+                    "Dhamma Sewa", "service", "Dhamma Service",
+                    "satipatthana", "sathipattana", "Satipattana", "Satipatthana"
+                  ]
+                }
+              }
+            ]
+          }
         ]
       };
     }
@@ -199,19 +233,3 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
-
-export async function PATCH(req: NextRequest) {
-  try {
-    const payload = getUserFromCookie(req.headers.get("cookie"));
-    if (!payload) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-
-    const body = await req.json();
-    const url = new URL(req.url);
-    const id = url.pathname.split("/").pop(); // This won't work perfectly for PATCH /api/applications without ID in URL. Wait, the requested route is `PATCH /api/applications/[id]`. I should create `src/app/api/applications/[id]/route.ts` instead.
-    
-    return NextResponse.json({ error: "Not implemented here" }, { status: 500 });
-  } catch (e) {
-    return NextResponse.json({ error: "Error" }, { status: 500 });
-  }
-}
-

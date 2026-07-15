@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUserFromCookie } from "@/lib/auth";
 import { validateSubmission } from "@/lib/application-validation";
+import { isDirectlyApprovedCourse, processDirectApproval } from "@/lib/direct-approval";
 
 function safeParse(json: string | null | undefined): Record<string, unknown> {
   try { return JSON.parse(json || "{}"); } catch { return {}; }
@@ -55,6 +56,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         // Do not copy routing logic or IDs
       }
     });
+
+    if (isDirectlyApprovedCourse(oldApp.courseType)) {
+      const autoApproved = await processDirectApproval(newApp.id);
+      return NextResponse.json({ success: true, application: autoApproved });
+    }
 
     return NextResponse.json({ success: true, application: newApp });
   } catch (error) {

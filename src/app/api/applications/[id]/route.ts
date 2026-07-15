@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromCookie } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isDirectlyApprovedCourse, processDirectApproval } from "@/lib/direct-approval";
 
 export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
@@ -42,6 +43,14 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         submittedAt: status === "PENDING" && existing.status !== "PENDING" ? new Date() : undefined,
       }
     });
+
+    if (status === "PENDING" && existing.status !== "PENDING") {
+      const targetCourseType = courseType !== undefined ? courseType : existing.courseType;
+      if (isDirectlyApprovedCourse(targetCourseType)) {
+        const autoApproved = await processDirectApproval(id);
+        return NextResponse.json({ application: autoApproved });
+      }
+    }
 
     return NextResponse.json({ application: updated });
   } catch (error) {

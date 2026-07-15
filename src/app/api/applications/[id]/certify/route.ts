@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUserFromCookie } from "@/lib/auth";
+import { isDirectlyApprovedCourse } from "@/lib/direct-approval";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -17,7 +18,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const application = await prisma.application.findUnique({
       where: { id },
-      include: { user: true }
+      include: { user: true, course: true }
     });
 
     if (!application) {
@@ -32,9 +33,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Application is already certified as completed." }, { status: 400 });
     }
 
-    // Only allow Admin or the specific New Teacher to certify
-    if (user.role !== "ADMIN" && user.userId !== application.newTeacherId) {
-      return NextResponse.json({ error: "Only the assigned New Teacher can certify this completion." }, { status: 403 });
+    // Only allow Admin, the assigned New Teacher, the course schedule teacher, or any teacher for directly approved courses to certify
+    const isDirect = isDirectlyApprovedCourse(application.courseType);
+    const isAssigned = user.userId === application.newTeacherId || user.userId === application.course?.teacherId;
+    if (user.role !== "ADMIN" && !isAssigned && !isDirect) {
+      return NextResponse.json({ error: "Only the assigned teacher can certify this completion." }, { status: 403 });
     }
 
     // Wrap in a transaction to ensure both records are updated

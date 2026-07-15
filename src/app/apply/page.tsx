@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronLeft,
@@ -40,10 +40,13 @@ const inputClass = "w-full px-4 py-3 rounded-xl border border-sand bg-cream/50 t
 const labelClass = "block text-sm font-medium text-foreground mb-1.5";
 const checkboxClass = "w-4 h-4 rounded border-sand text-saffron accent-saffron cursor-pointer";
 
-export default function ApplyPage() {
+function ApplyForm() {
   const { user, checkAuth } = useAuthStore();
   const { t } = useLang();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const targetUserId = searchParams.get("targetUserId");
+  const studentNameParam = searchParams.get("studentName");
   const [pageIndex, setPageIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -152,44 +155,93 @@ export default function ApplyPage() {
 
   useEffect(() => {
     if (user) {
-      let hasPersonalInfo = false;
-      if (user.personalInfo) {
-        try {
-          const pInfo = JSON.parse(user.personalInfo);
-          if (pInfo && Object.keys(pInfo).length > 0) {
-            hasPersonalInfo = true;
-            if (pInfo.firstName) setFirstName(pInfo.firstName);
-            if (pInfo.lastName) setLastName(pInfo.lastName);
-            if (pInfo.dateOfBirth) setDateOfBirth(pInfo.dateOfBirth);
-            if (pInfo.gender) setGender(pInfo.gender);
-            if (pInfo.educationLevel) setEducationLevel(pInfo.educationLevel);
-            if (pInfo.nationality) setNationality(pInfo.nationality);
-            if (pInfo.passportOrNIC) setPassportOrNIC(pInfo.passportOrNIC);
-            if (pInfo.address) setAddress(pInfo.address);
-            if (pInfo.city) setCity(pInfo.city);
-            if (pInfo.country) setCountry(pInfo.country);
-            if (pInfo.phoneNumber) setPhoneNumber(pInfo.phoneNumber);
-            if (pInfo.email) setEmail(pInfo.email);
-            if (pInfo.emergencyContact) setEmergencyContact(pInfo.emergencyContact);
-            if (pInfo.emergencyPhone) setEmergencyPhone(pInfo.emergencyPhone);
-            if (pInfo.pregnancyStatus) setPregnancyStatus(pInfo.pregnancyStatus);
-            if (pInfo.pregnancyMonths) setPregnancyMonths(pInfo.pregnancyMonths);
-            if (pInfo.sinhalaProficiency) setSinhalaProficiency(pInfo.sinhalaProficiency);
-            if (pInfo.languagesSpoken) setLanguagesSpoken(pInfo.languagesSpoken);
+      if (targetUserId && user.role === "ADMIN") {
+        fetch(`/api/admin/users/${targetUserId}`)
+          .then((res) => res.json())
+          .then((data) => {
+            if (data.user) {
+              const target = data.user;
+              let hasPersonalInfo = false;
+              if (target.personalInfo) {
+                try {
+                  const pInfo = JSON.parse(target.personalInfo);
+                  if (pInfo && Object.keys(pInfo).length > 0) {
+                    hasPersonalInfo = true;
+                    if (pInfo.firstName) setFirstName(pInfo.firstName);
+                    if (pInfo.lastName) setLastName(pInfo.lastName);
+                    if (pInfo.dateOfBirth) setDateOfBirth(pInfo.dateOfBirth);
+                    if (pInfo.gender) setGender(pInfo.gender);
+                    if (pInfo.educationLevel) setEducationLevel(pInfo.educationLevel);
+                    if (pInfo.nationality) setNationality(pInfo.nationality);
+                    if (pInfo.passportOrNIC) setPassportOrNIC(pInfo.passportOrNIC);
+                    if (pInfo.address) setAddress(pInfo.address);
+                    if (pInfo.city) setCity(pInfo.city);
+                    if (pInfo.country) setCountry(pInfo.country);
+                    if (pInfo.phoneNumber) setPhoneNumber(pInfo.phoneNumber);
+                    if (pInfo.email) setEmail(pInfo.email);
+                    if (pInfo.emergencyContact) setEmergencyContact(pInfo.emergencyContact);
+                    if (pInfo.emergencyPhone) setEmergencyPhone(pInfo.emergencyPhone);
+                    if (pInfo.pregnancyStatus) setPregnancyStatus(pInfo.pregnancyStatus);
+                    if (pInfo.pregnancyMonths) setPregnancyMonths(pInfo.pregnancyMonths);
+                    if (pInfo.sinhalaProficiency) setSinhalaProficiency(pInfo.sinhalaProficiency);
+                    if (pInfo.languagesSpoken) setLanguagesSpoken(pInfo.languagesSpoken);
+                  }
+                } catch (e) {
+                  console.error("Failed to parse target.personalInfo:", e);
+                }
+              }
+              if (!hasPersonalInfo) {
+                if (target.name && !firstName && !lastName) {
+                  const parts = target.name.split(" ");
+                  setFirstName(parts[0] || "");
+                  setLastName(parts.slice(1).join(" ") || "");
+                }
+                if (target.phoneNumber && !phoneNumber) setPhoneNumber(target.phoneNumber);
+                if (target.idPassportNumber && !passportOrNIC) setPassportOrNIC(target.idPassportNumber);
+              }
+            }
+          })
+          .catch(console.error);
+      } else {
+        let hasPersonalInfo = false;
+        if (user.personalInfo) {
+          try {
+            const pInfo = JSON.parse(user.personalInfo);
+            if (pInfo && Object.keys(pInfo).length > 0) {
+              hasPersonalInfo = true;
+              if (pInfo.firstName) setFirstName(pInfo.firstName);
+              if (pInfo.lastName) setLastName(pInfo.lastName);
+              if (pInfo.dateOfBirth) setDateOfBirth(pInfo.dateOfBirth);
+              if (pInfo.gender) setGender(pInfo.gender);
+              if (pInfo.educationLevel) setEducationLevel(pInfo.educationLevel);
+              if (pInfo.nationality) setNationality(pInfo.nationality);
+              if (pInfo.passportOrNIC) setPassportOrNIC(pInfo.passportOrNIC);
+              if (pInfo.address) setAddress(pInfo.address);
+              if (pInfo.city) setCity(pInfo.city);
+              if (pInfo.country) setCountry(pInfo.country);
+              if (pInfo.phoneNumber) setPhoneNumber(pInfo.phoneNumber);
+              if (pInfo.email) setEmail(pInfo.email);
+              if (pInfo.emergencyContact) setEmergencyContact(pInfo.emergencyContact);
+              if (pInfo.emergencyPhone) setEmergencyPhone(pInfo.emergencyPhone);
+              if (pInfo.pregnancyStatus) setPregnancyStatus(pInfo.pregnancyStatus);
+              if (pInfo.pregnancyMonths) setPregnancyMonths(pInfo.pregnancyMonths);
+              if (pInfo.sinhalaProficiency) setSinhalaProficiency(pInfo.sinhalaProficiency);
+              if (pInfo.languagesSpoken) setLanguagesSpoken(pInfo.languagesSpoken);
+            }
+          } catch (e) {
+            console.error("Failed to parse user.personalInfo:", e);
           }
-        } catch (e) {
-          console.error("Failed to parse user.personalInfo:", e);
         }
-      }
 
-      if (!hasPersonalInfo) {
-        if (user.name && !firstName && !lastName) {
-          const parts = user.name.split(" ");
-          setFirstName(parts[0] || "");
-          setLastName(parts.slice(1).join(" ") || "");
+        if (!hasPersonalInfo) {
+          if (user.name && !firstName && !lastName) {
+            const parts = user.name.split(" ");
+            setFirstName(parts[0] || "");
+            setLastName(parts.slice(1).join(" ") || "");
+          }
+          if (user.phone && !phoneNumber) setPhoneNumber(user.phone);
+          if (user.idPassportNumber && !passportOrNIC) setPassportOrNIC(user.idPassportNumber);
         }
-        if (user.phone && !phoneNumber) setPhoneNumber(user.phone);
-        if (user.idPassportNumber && !passportOrNIC) setPassportOrNIC(user.idPassportNumber);
       }
 
       fetch("/api/student/eligibility")
@@ -337,6 +389,7 @@ export default function ApplyPage() {
       
       const payload = {
         id: applicationId || undefined,
+        targetUserId: (targetUserId && user.role === "ADMIN") ? targetUserId : undefined,
         courseId: selectedCourseId,
         courseType: selectedCourse?.courseType || "10-day",
         status: "DRAFT",
@@ -423,6 +476,7 @@ export default function ApplyPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: savedId,
+          targetUserId: (targetUserId && user.role === "ADMIN") ? targetUserId : undefined,
           status: "PENDING"
         }),
       });
@@ -480,6 +534,18 @@ export default function ApplyPage() {
       <ZenBackground />
 
       <div className="flex-1 relative z-10 max-w-3xl mx-auto w-full px-4 py-8">
+        {user.role === "ADMIN" && targetUserId && (
+          <div className="mb-6 p-4 rounded-2xl bg-purple-50 border border-purple-200 text-purple-900 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <User size={20} className="text-purple-600 flex-shrink-0" />
+              <div>
+                <span className="font-semibold text-sm block">Admin Full Access Mode</span>
+                <span className="text-xs text-purple-700">Submitting and editing application on behalf of: <strong className="font-semibold">{studentNameParam || targetUserId}</strong></span>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Progress Steps */}
         <div className="flex flex-nowrap items-center justify-start sm:justify-center gap-0.5 mb-8 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden w-full px-1">
           {PAGES.map((p, i) => {
@@ -1076,5 +1142,13 @@ export default function ApplyPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ApplyPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-cream flex items-center justify-center"><div className="w-8 h-8 border-2 border-saffron/30 border-t-saffron rounded-full animate-spin" /></div>}>
+      <ApplyForm />
+    </Suspense>
   );
 }
