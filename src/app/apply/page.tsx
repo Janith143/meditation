@@ -389,7 +389,7 @@ function ApplyForm() {
       
       const payload = {
         id: applicationId || undefined,
-        targetUserId: (targetUserId && user.role === "ADMIN") ? targetUserId : undefined,
+        targetUserId: (targetUserId && user?.role === "ADMIN") ? targetUserId : undefined,
         courseId: selectedCourseId,
         courseType: selectedCourse?.courseType || "10-day",
         status: "DRAFT",
@@ -476,7 +476,7 @@ function ApplyForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: savedId,
-          targetUserId: (targetUserId && user.role === "ADMIN") ? targetUserId : undefined,
+          targetUserId: (targetUserId && user?.role === "ADMIN") ? targetUserId : undefined,
           status: "PENDING"
         }),
       });
@@ -534,7 +534,7 @@ function ApplyForm() {
       <ZenBackground />
 
       <div className="flex-1 relative z-10 max-w-3xl mx-auto w-full px-4 py-8">
-        {user.role === "ADMIN" && targetUserId && (
+        {user?.role === "ADMIN" && targetUserId && (
           <div className="mb-6 p-4 rounded-2xl bg-purple-50 border border-purple-200 text-purple-900 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <User size={20} className="text-purple-600 flex-shrink-0" />
